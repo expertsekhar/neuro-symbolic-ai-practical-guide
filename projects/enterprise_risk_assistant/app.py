@@ -82,6 +82,10 @@ def graph_trace(identity_verified: bool, safety_alert: bool) -> dict[str, Any]:
              for a, b in zip(path, path[1:])]
     return {"constraint_triggered": True, "path": path, "steps": steps}
 
+class RagQuery(BaseModel):
+    query: str = Field(min_length=3, max_length=300)
+    top_k: int = Field(default=3, ge=1, le=5)
+
 def evaluate_case(case: CaseInput) -> dict[str, Any]:
     signal = predict_signal(case.event_frequency, case.severity)
     evidence = retrieve_evidence(case.query)
@@ -111,6 +115,19 @@ def evaluate_case(case: CaseInput) -> dict[str, Any]:
                        else "No mandatory review rule fired; continue monitoring under human-defined procedures.",
         "disclaimer": "Synthetic educational demonstration only. Not validated for operational, safety, credit or compliance decisions."
     }
+
+def grounded_rag_answer(query: str, top_k: int = 3) -> dict[str, Any]:
+    """Extractive RAG baseline: retrieve source passages and abstain when none match."""
+    matches = retrieve_evidence(query, limit=top_k)
+    if not matches:
+        return {"query": query, "answer": "I cannot answer from the available knowledge base because no matching evidence was retrieved.",
+                "abstained": True, "citations": [], "retrieval_method": "TF-IDF lexical retrieval",
+                "grounding_notice": "No external or model-generated facts were added."}
+    citations = [{"source_id": item["id"], "title": item["title"], "match_score": item["match_score"]} for item in matches]
+    answer = "Based only on the retrieved knowledge-base passages: " + " ".join(item["text"] for item in matches)
+    return {"query": query, "answer": answer, "abstained": False, "citations": citations,
+            "retrieval_method": "TF-IDF lexical retrieval",
+            "grounding_notice": "Extractive demonstration: answer text is copied from retrieved source passages; relevance scores are lexical, not calibrated confidence."}
 
 def explainability_checks(result: dict[str, Any]) -> dict[str, Any]:
     """Check structural consistency of a trace; this does not prove a decision is correct."""
@@ -209,6 +226,10 @@ def get_metrics(limit: int = 200):
     if limit < 1 or limit > 200:
         raise HTTPException(status_code=400, detail="limit must be between 1 and 200")
     return monitoring_metrics(limit)
+
+@app.post("/rag")
+def rag_query(request: RagQuery):
+    return grounded_rag_answer(request.query, request.top_k)
 
 @app.get("/explainability")
 def get_explainability():

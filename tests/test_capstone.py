@@ -132,3 +132,26 @@ def test_explainability_flags_missing_policy_version():
     assert report["checks"]["policy_version_present"] is False
     assert report["passed"] < report["total"]
 
+
+def test_grounded_rag_returns_source_citations():
+    from projects.enterprise_risk_assistant.app import grounded_rag_answer
+    result = grounded_rag_answer("safety alert inspection", top_k=2)
+    assert result["abstained"] is False
+    assert result["citations"]
+    assert result["citations"][0]["source_id"] == "OPS-003"
+    assert "inspection" in result["answer"].lower()
+
+def test_grounded_rag_abstains_without_matching_evidence():
+    from projects.enterprise_risk_assistant.app import grounded_rag_answer
+    result = grounded_rag_answer("quasar banana telescope")
+    assert result["abstained"] is True
+    assert result["citations"] == []
+
+def test_rag_query_input_validation():
+    from projects.enterprise_risk_assistant.app import RagQuery
+    try:
+        RagQuery(query="x", top_k=99)
+    except Exception:
+        return
+    raise AssertionError("Invalid RAG query should be rejected")
+

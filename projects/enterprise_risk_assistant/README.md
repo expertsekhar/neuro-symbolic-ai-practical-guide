@@ -47,5 +47,10 @@ Each API evaluation is persisted to SQLite with its complete JSON trace. Set `NE
 - `GET /reviews?status=PENDING` and `POST /reviews/{id}` — human-review queue
 - `GET /metrics?limit=200` — bounded recent decision counts, review counts and mean model signal
 - `GET /explainability` — structural trace checks over three synthetic regression cases
+- `POST /rag` — TF-IDF retrieval with source citations and abstention when no evidence matches
 
 Monitoring metrics are descriptive summaries, not a validated drift detector or model-performance assessment. Explainability checks validate trace structure and internal consistency only; they do not prove factual correctness, fairness, causality or model validity. The sample has no authentication, role-based authorisation, tamper-evident storage, retention controls or production approval controls. Do not expose it publicly or use it for real decisions.
+
+## Grounded RAG demonstration
+
+Send `{"query":"safety alert inspection","top_k":3}` to `POST /rag`. The endpoint retrieves passages from `data/evidence.json`, returns an extractive answer and source IDs, and abstains when no passage matches. It uses the existing scikit-learn TF-IDF index; it does not use an LLM, transformer embeddings or a vector database. Match scores are lexical relevance signals, not calibrated confidence. This deliberately small implementation makes grounding and abstention behaviour inspectable before adding a generative model.
