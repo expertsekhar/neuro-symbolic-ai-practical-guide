@@ -1,46 +1,38 @@
 # Capstone — Enterprise Neuro-Symbolic Assistant
 
-A runnable educational reference application combining a deterministic numeric signal, inspectable evidence retrieval, a small knowledge graph, explicit symbolic rules and an audit-style trace.
+Version 2.0 adds a reproducible scikit-learn classifier trained on synthetic data, TF-IDF evidence retrieval and a knowledge graph loaded from versioned JSON files. Explicit policy rules still govern mandatory human review.
 
-## Run the API
-
-Python 3.10+ is recommended.
+## Run locally
 
 ```bash
 pip install -r requirements.txt
 uvicorn projects.enterprise_risk_assistant.app:app --reload
 ```
 
-Open http://127.0.0.1:8000/docs for the interactive API documentation.
+Open http://127.0.0.1:8000/docs. The browser companion is available at [Interactive Capstone](../../docs/capstone.html). Start the API and use `http://127.0.0.1:8000` in its API connection field.
 
-## Open the interactive interface
+## API
 
-Open [the standalone capstone interface](../../docs/capstone.html) from the GitHub Pages site or locally in a browser. It works in standalone mode without a running API. To use the Python backend, start the API and enter `http://127.0.0.1:8000` in the interface.
+- `GET /health` — service and component status
+- `GET /evidence` — evidence identifiers
+- `GET /evidence/{id}` — inspect one source document
+- `GET /graph` — versioned graph data
+- `POST /evaluate` — combined neural, retrieval and symbolic evaluation
 
-## API walkthrough
+Example:
 
 ```bash
-curl http://127.0.0.1:8000/health
-curl http://127.0.0.1:8000/evidence
 curl -X POST http://127.0.0.1:8000/evaluate \
   -H "Content-Type: application/json" \
   -d '{"case_id":"demo-42","event_frequency":0.82,"severity":0.9,"identity_verified":true,"safety_alert":true,"query":"safety alert inspection human review"}'
 ```
 
-## Design boundaries
+## Architecture and limitations
 
-- The score is a deterministic weighted formula, not a trained neural network.
-- Retrieval is lexical keyword overlap, not semantic vector search.
-- The graph is a small hand-authored demonstration, not a complete ontology.
-- Evidence is synthetic and included for reproducibility.
-- Human review is deliberately conservative for safety alerts and unverified identity.
-- This project is not validated for operational, safety, credit or compliance decisions.
+- **Neural/statistical component:** LogisticRegression trained at startup on reproducibly generated synthetic data (seed 42). This is a genuine fitted classifier, but not trained or validated on real enterprise cases.
+- **Evidence retrieval:** TF-IDF vectorisation with unigrams and bigrams. It is a lightweight lexical baseline, not a transformer embedding model.
+- **Knowledge graph:** NetworkX graph loaded from `data/knowledge_graph.json`; evidence documents are stored in `data/evidence.json`.
+- **Symbolic policy:** Safety alerts, unverified identity and high model probability can require human review.
+- **Audit trace:** API response includes model method, fired rules, graph path, retrieved source IDs and explanation.
 
-## Suggested extensions
-
-1. Replace the teaching score with a calibrated model and document its training/evaluation data.
-2. Add vector retrieval while preserving source IDs and access controls.
-3. Version graph facts and policies with provenance and effective dates.
-4. Add authentication, authorisation, rate limiting and structured audit storage.
-5. Add human-review workflow and feedback capture.
-6. Run fairness, robustness, security and policy regression tests before deployment.
+All data are synthetic. This project is for education only, not a production safety, credit, compliance or operational decision system. CORS is permissive for local demonstration and must be restricted before deployment.

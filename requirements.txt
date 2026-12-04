@@ -5,3 +5,4 @@ uvicorn[standard]>=0.27,<1
 pytest>=8,<9
 networkx>=3.2,<4
 scikit-learn>=1.4,<2
+# TF-IDF retrieval is provided by scikit-learn; no external vector database is required.

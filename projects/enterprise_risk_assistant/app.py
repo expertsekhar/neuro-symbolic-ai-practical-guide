@@ -1,69 +1,82 @@
-"""Educational end-to-end neuro-symbolic decision-support API.
-
-All data and scoring logic are synthetic teaching examples. Not for production decisions.
-"""
+"""Reproducible educational neuro-symbolic API using synthetic training data."""
+from pathlib import Path
+import json
 from typing import Any
-import re
 import networkx as nx
+import numpy as np
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
 
-app = FastAPI(
-    title="Enterprise Neuro-Symbolic Assistant",
-    version="1.0.0",
-    description="Educational example combining a numeric signal, evidence retrieval, graph context and symbolic rules.",
-)
-# Open CORS for local static learning interface only; deployment must restrict origins.
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+ROOT = Path(__file__).resolve().parent
+DATA = ROOT / "data"
+EVIDENCE = json.loads((DATA / "evidence.json").read_text(encoding="utf-8"))
+GRAPH_DATA = json.loads((DATA / "knowledge_graph.json").read_text(encoding="utf-8"))
 
-EVIDENCE = {
-    "POL-001": {"title": "Human review policy", "text": "High severity incidents require immediate human review before operational release.", "tags": ["severity", "human", "review", "release"]},
-    "POL-002": {"title": "Identity verification policy", "text": "Identity must be verified before a case can proceed without manual review.", "tags": ["identity", "verification", "manual", "review"]},
-    "OPS-003": {"title": "Inspection procedure", "text": "A reported safety alert requires inspection and documented closure before release authorisation.", "tags": ["safety", "alert", "inspection", "release"]},
-    "GOV-004": {"title": "Audit trail standard", "text": "Decisions should retain evidence references, rule outcomes and the model signal used.", "tags": ["audit", "evidence", "trace", "model"]},
-}
+app = FastAPI(title="Enterprise Neuro-Symbolic Assistant", version="2.0.0",
+              description="Synthetic teaching example: trained classifier, TF-IDF retrieval, graph constraints and symbolic rules.")
+# Permissive CORS is for local learning only. Restrict origins before deployment.
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False,
+                   allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
 def build_knowledge_graph() -> nx.DiGraph:
     graph = nx.DiGraph()
-    graph.add_edge("safety_alert", "inspection_required", relation="triggers")
-    graph.add_edge("inspection_required", "human_review", relation="requires")
-    graph.add_edge("human_review", "release_hold", relation="enforces")
-    graph.add_edge("identity_unverified", "human_review", relation="requires")
+    graph.add_nodes_from(GRAPH_DATA["nodes"])
+    for edge in GRAPH_DATA["edges"]:
+        graph.add_edge(edge["source"], edge["target"], relation=edge["relation"])
     return graph
 
 KNOWLEDGE_GRAPH = build_knowledge_graph()
 
+def train_demo_model() -> LogisticRegression:
+    """Train a reproducible baseline on synthetic data; not a real-world risk model."""
+    rng = np.random.default_rng(42)
+    X = rng.uniform(0, 1, size=(1200, 2))
+    noisy_signal = 0.65 * X[:, 0] + 0.35 * X[:, 1] + rng.normal(0, 0.07, size=1200)
+    y = (noisy_signal >= 0.68).astype(int)
+    model = LogisticRegression(random_state=42, max_iter=500)
+    model.fit(X, y)
+    return model
+
+MODEL = train_demo_model()
+DOCUMENT_TEXTS = [d["title"] + ". " + d["text"] + " " + " ".join(d.get("tags", [])) for d in EVIDENCE]
+VECTORIZER = TfidfVectorizer(ngram_range=(1, 2), stop_words="english")
+DOCUMENT_MATRIX = VECTORIZER.fit_transform(DOCUMENT_TEXTS)
+
 class CaseInput(BaseModel):
     case_id: str = Field(default="demo-case-001", min_length=1, max_length=80)
-    event_frequency: float = Field(ge=0.0, le=1.0, description="Synthetic normalized input feature")
-    severity: float = Field(ge=0.0, le=1.0, description="Synthetic normalized severity feature")
+    event_frequency: float = Field(ge=0.0, le=1.0)
+    severity: float = Field(ge=0.0, le=1.0)
     identity_verified: bool = True
     safety_alert: bool = False
     query: str = Field(default="human review policy", max_length=300)
 
 def predict_signal(event_frequency: float, severity: float) -> float:
-    """Deterministic teaching score; intentionally not a trained ML model."""
-    raw = 0.65 * event_frequency + 0.35 * severity
-    return round(min(1.0, max(0.0, raw)), 4)
+    features = np.array([[event_frequency, severity]], dtype=float)
+    return round(float(MODEL.predict_proba(features)[0, 1]), 4)
 
 def retrieve_evidence(query: str, limit: int = 3) -> list[dict[str, Any]]:
-    terms = set(re.findall(r"[a-z0-9]+", query.lower()))
-    ranked = []
-    for evidence_id, document in EVIDENCE.items():
-        corpus = set(re.findall(r"[a-z0-9]+", (document["title"] + " " + document["text"] + " " + " ".join(document["tags"])).lower()))
-        overlap = len(terms & corpus)
-        if overlap:
-            ranked.append((overlap, evidence_id, document))
-    ranked.sort(key=lambda row: (-row[0], row[1]))
-    return [{"id": evidence_id, "title": doc["title"], "text": doc["text"], "match_score": score} for score, evidence_id, doc in ranked[:limit]]
+    if not query.strip() or limit <= 0:
+        return []
+    query_vector = VECTORIZER.transform([query])
+    scores = (DOCUMENT_MATRIX @ query_vector.T).toarray().ravel()
+    ranked = sorted(enumerate(scores), key=lambda item: (-float(item[1]), EVIDENCE[item[0]]["id"]))
+    return [{"id": EVIDENCE[i]["id"], "title": EVIDENCE[i]["title"],
+             "text": EVIDENCE[i]["text"], "match_score": round(float(score), 4)}
+            for i, score in ranked[:limit] if score > 0]
 
 def graph_trace(identity_verified: bool, safety_alert: bool) -> dict[str, Any]:
     source = "safety_alert" if safety_alert else ("identity_unverified" if not identity_verified else None)
     if source is None:
         return {"constraint_triggered": False, "path": [], "steps": []}
-    path = nx.shortest_path(KNOWLEDGE_GRAPH, source, "release_hold")
-    steps = [{"from": a, "relation": KNOWLEDGE_GRAPH[a][b]["relation"], "to": b} for a, b in zip(path, path[1:])]
+    try:
+        path = nx.shortest_path(KNOWLEDGE_GRAPH, source, "release_hold")
+    except (nx.NetworkXNoPath, nx.NodeNotFound):
+        return {"constraint_triggered": False, "path": [], "steps": []}
+    steps = [{"from": a, "relation": KNOWLEDGE_GRAPH[a][b]["relation"], "to": b}
+             for a, b in zip(path, path[1:])]
     return {"constraint_triggered": True, "path": path, "steps": steps}
 
 def evaluate_case(case: CaseInput) -> dict[str, Any]:
@@ -71,24 +84,27 @@ def evaluate_case(case: CaseInput) -> dict[str, Any]:
     evidence = retrieve_evidence(case.query)
     graph = graph_trace(case.identity_verified, case.safety_alert)
     rules = [
-        {"rule": "safety_alert_requires_review", "fired": case.safety_alert, "reason": "Safety alert requires inspection and human review."},
-        {"rule": "identity_must_be_verified", "fired": not case.identity_verified, "reason": "Identity verification is incomplete."},
-        {"rule": "signal_review_threshold", "fired": signal >= 0.70, "reason": "Synthetic signal reached the configured review threshold."},
-        {"rule": "evidence_available", "fired": len(evidence) > 0, "reason": "Relevant evidence passages were retrieved."},
+        {"rule": "safety_alert_requires_review", "fired": case.safety_alert,
+         "reason": "Safety alert requires inspection and human review."},
+        {"rule": "identity_must_be_verified", "fired": not case.identity_verified,
+         "reason": "Identity verification is incomplete."},
+        {"rule": "model_probability_threshold", "fired": signal >= 0.70,
+         "reason": "Trained synthetic classifier probability reached the configured review threshold."},
+        {"rule": "evidence_available", "fired": bool(evidence),
+         "reason": "Relevant evidence passages were retrieved."},
     ]
-    mandatory_review = case.safety_alert or not case.identity_verified or signal >= 0.70
-    decision = "HUMAN_REVIEW" if mandatory_review else "MONITOR"
+    review = case.safety_alert or not case.identity_verified or signal >= 0.70
     return {
-        "case_id": case.case_id,
-        "decision": decision,
-        "human_review_required": mandatory_review,
-        "model_signal": {"value": signal, "method": "deterministic weighted teaching score", "not_a_trained_model": True},
-        "symbolic_rules": rules,
-        "knowledge_graph": graph,
-        "evidence": evidence,
-        "evidence_warning": None if evidence else "No matching evidence found; do not treat absence of evidence as proof.",
-        "explanation": "A symbolic safety, identity or signal-threshold rule requires human review." if mandatory_review else "No mandatory review rule fired; continue monitoring under human-defined procedures.",
-        "disclaimer": "Synthetic educational demonstration only. Not validated for operational, safety, credit or compliance decisions.",
+        "case_id": case.case_id, "decision": "HUMAN_REVIEW" if review else "MONITOR",
+        "human_review_required": review,
+        "model_signal": {"value": signal, "method": "scikit-learn LogisticRegression",
+                         "training_data": "synthetic, generated with fixed random seed",
+                         "not_validated_for_real_world_use": True},
+        "symbolic_rules": rules, "knowledge_graph": graph, "evidence": evidence,
+        "evidence_warning": None if evidence else "No matching evidence found; absence of a match is not proof.",
+        "explanation": "A safety, identity or model-threshold rule requires human review." if review
+                       else "No mandatory review rule fired; continue monitoring under human-defined procedures.",
+        "disclaimer": "Synthetic educational demonstration only. Not validated for operational, safety, credit or compliance decisions."
     }
 
 @app.get("/")
@@ -97,17 +113,23 @@ def root():
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "evidence_documents": len(EVIDENCE), "knowledge_graph_nodes": KNOWLEDGE_GRAPH.number_of_nodes()}
+    return {"status": "ok", "model": "trained synthetic LogisticRegression",
+            "evidence_documents": len(EVIDENCE), "knowledge_graph_nodes": KNOWLEDGE_GRAPH.number_of_nodes()}
 
 @app.get("/evidence")
 def list_evidence():
-    return [{"id": key, "title": value["title"]} for key, value in EVIDENCE.items()]
+    return [{"id": d["id"], "title": d["title"]} for d in EVIDENCE]
 
 @app.get("/evidence/{evidence_id}")
 def get_evidence(evidence_id: str):
-    if evidence_id not in EVIDENCE:
-        raise HTTPException(status_code=404, detail="Evidence identifier not found")
-    return {"id": evidence_id, **EVIDENCE[evidence_id]}
+    for document in EVIDENCE:
+        if document["id"] == evidence_id:
+            return document
+    raise HTTPException(status_code=404, detail="Evidence identifier not found")
+
+@app.get("/graph")
+def get_graph():
+    return GRAPH_DATA
 
 @app.post("/evaluate")
 def evaluate(case: CaseInput):

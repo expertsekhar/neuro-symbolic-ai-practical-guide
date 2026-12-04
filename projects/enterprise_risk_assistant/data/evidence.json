@@ -1,0 +1,46 @@
+[
+  {
+    "id": "POL-001",
+    "title": "Human review policy",
+    "text": "High severity incidents require immediate human review before operational release.",
+    "tags": [
+      "severity",
+      "human",
+      "review",
+      "release"
+    ]
+  },
+  {
+    "id": "POL-002",
+    "title": "Identity verification policy",
+    "text": "Identity must be verified before a case can proceed without manual review.",
+    "tags": [
+      "identity",
+      "verification",
+      "manual",
+      "review"
+    ]
+  },
+  {
+    "id": "OPS-003",
+    "title": "Inspection procedure",
+    "text": "A reported safety alert requires inspection and documented closure before release authorisation.",
+    "tags": [
+      "safety",
+      "alert",
+      "inspection",
+      "release"
+    ]
+  },
+  {
+    "id": "GOV-004",
+    "title": "Audit trail standard",
+    "text": "Decisions should retain evidence references, rule outcomes and the model signal used.",
+    "tags": [
+      "audit",
+      "evidence",
+      "trace",
+      "model"
+    ]
+  }
+]

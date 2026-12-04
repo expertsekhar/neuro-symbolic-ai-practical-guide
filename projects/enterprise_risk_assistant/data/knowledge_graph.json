@@ -1,0 +1,31 @@
+{
+  "nodes": [
+    "safety_alert",
+    "inspection_required",
+    "human_review",
+    "release_hold",
+    "identity_unverified"
+  ],
+  "edges": [
+    {
+      "source": "safety_alert",
+      "target": "inspection_required",
+      "relation": "triggers"
+    },
+    {
+      "source": "inspection_required",
+      "target": "human_review",
+      "relation": "requires"
+    },
+    {
+      "source": "human_review",
+      "target": "release_hold",
+      "relation": "enforces"
+    },
+    {
+      "source": "identity_unverified",
+      "target": "human_review",
+      "relation": "requires"
+    }
+  ]
+}
