@@ -47,3 +47,15 @@ def test_end_to_end_returns_evidence_and_trace():
     result = decide("high severity incident human review", 0.82)
     assert result["decision"] == "review"
     assert result["evidence"] and result["human_review_required"]
+
+from labs.lab11_graph_reasoning.main import build_graph, explain_path
+
+def test_graph_reasoning_returns_explainable_path():
+    result = explain_path(build_graph(), "sensor_alert", "release_authorisation")
+    assert result["connected"] is True
+    assert len(result["steps"]) == 3
+    assert result["steps"][0]["relation"] == "triggers"
+
+def test_graph_reasoning_handles_missing_path():
+    result = explain_path(build_graph(), "unknown_node", "release_authorisation")
+    assert result == {"connected": False, "path": [], "steps": []}
