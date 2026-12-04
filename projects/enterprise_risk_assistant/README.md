@@ -46,5 +46,6 @@ Each API evaluation is persisted to SQLite with its complete JSON trace. Set `NE
 - `GET /audit?limit=50` and `GET /audit/{id}` — persisted evaluation records
 - `GET /reviews?status=PENDING` and `POST /reviews/{id}` — human-review queue
 - `GET /metrics?limit=200` — bounded recent decision counts, review counts and mean model signal
+- `GET /explainability` — structural trace checks over three synthetic regression cases
 
-Monitoring metrics are descriptive summaries, not a validated drift detector or model-performance assessment. The sample has no authentication, role-based authorisation, tamper-evident storage, retention controls or production approval controls. Do not expose it publicly or use it for real decisions.
+Monitoring metrics are descriptive summaries, not a validated drift detector or model-performance assessment. Explainability checks validate trace structure and internal consistency only; they do not prove factual correctness, fairness, causality or model validity. The sample has no authentication, role-based authorisation, tamper-evident storage, retention controls or production approval controls. Do not expose it publicly or use it for real decisions.

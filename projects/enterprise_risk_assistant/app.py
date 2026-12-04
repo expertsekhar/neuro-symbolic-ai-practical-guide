@@ -112,6 +112,44 @@ def evaluate_case(case: CaseInput) -> dict[str, Any]:
         "disclaimer": "Synthetic educational demonstration only. Not validated for operational, safety, credit or compliance decisions."
     }
 
+def explainability_checks(result: dict[str, Any]) -> dict[str, Any]:
+    """Check structural consistency of a trace; this does not prove a decision is correct."""
+    rules = result.get("symbolic_rules", [])
+    fired = [rule for rule in rules if rule.get("fired") and rule.get("rule") != "evidence_available"]
+    graph = result.get("knowledge_graph", {})
+    path = graph.get("path", [])
+    evidence = result.get("evidence", [])
+    checks = {
+        "policy_version_present": bool(result.get("policy_version")),
+        "decision_matches_review_flag": (result.get("decision") == "HUMAN_REVIEW") == bool(result.get("human_review_required")),
+        "fired_rules_have_reasons": all(bool(rule.get("reason")) for rule in fired),
+        "graph_path_ends_at_release_hold": (not graph.get("constraint_triggered")) or (bool(path) and path[-1] == "release_hold"),
+        "evidence_records_have_source_ids": all(bool(item.get("id")) for item in evidence),
+        "model_signal_is_bounded": isinstance(result.get("model_signal", {}).get("value"), (int, float)) and 0 <= result["model_signal"]["value"] <= 1
+    }
+    return {"checks": checks, "passed": sum(checks.values()), "total": len(checks),
+            "structural_consistency_rate": round(sum(checks.values()) / len(checks), 4),
+            "fired_rule_count": len(fired), "evidence_count": len(evidence),
+            "notice": "Structural trace checks only; passing does not establish factual correctness, fairness, causality or model validity."}
+
+
+def explainability_suite() -> dict[str, Any]:
+    cases = [
+        CaseInput(case_id="explain-low-risk", event_frequency=0.01, severity=0.01, identity_verified=True, safety_alert=False, query="human review policy"),
+        CaseInput(case_id="explain-safety-alert", event_frequency=0.05, severity=0.05, identity_verified=True, safety_alert=True, query="safety alert inspection"),
+        CaseInput(case_id="explain-unverified", event_frequency=0.01, severity=0.01, identity_verified=False, safety_alert=False, query="identity verification")
+    ]
+    results = []
+    for case in cases:
+        trace = evaluate_case(case)
+        results.append({"case_id": case.case_id, "decision": trace["decision"], "explainability": explainability_checks(trace)})
+    checks = [item["explainability"] for item in results]
+    total = sum(item["total"] for item in checks)
+    passed = sum(item["passed"] for item in checks)
+    return {"cases": results, "passed_checks": passed, "total_checks": total,
+            "suite_consistency_rate": round(passed / total, 4) if total else None,
+            "notice": "Synthetic regression suite; not a human-rated explanation-quality benchmark."}
+
 @app.get("/")
 def root():
     return {"service": app.title, "version": app.version, "docs": "/docs", "health": "/health"}
@@ -171,6 +209,10 @@ def get_metrics(limit: int = 200):
     if limit < 1 or limit > 200:
         raise HTTPException(status_code=400, detail="limit must be between 1 and 200")
     return monitoring_metrics(limit)
+
+@app.get("/explainability")
+def get_explainability():
+    return explainability_suite()
 
 @app.get("/policy")
 def get_policy():

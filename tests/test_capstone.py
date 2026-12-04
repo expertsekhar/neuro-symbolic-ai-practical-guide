@@ -109,3 +109,26 @@ def test_monitoring_metrics_empty_and_populated(tmp_path, monkeypatch):
     assert result["mean_model_signal"] == 0.42
     assert result["review_counts"]["PENDING"] == 1
 
+
+def test_explainability_checks_detect_consistent_trace():
+    from projects.enterprise_risk_assistant.app import explainability_checks
+    trace = evaluate_case(CaseInput(event_frequency=0.01, severity=0.01, identity_verified=True, safety_alert=False, query="human review policy"))
+    report = explainability_checks(trace)
+    assert report["passed"] == report["total"]
+    assert report["structural_consistency_rate"] == 1.0
+
+def test_explainability_suite_covers_safety_and_identity_cases():
+    from projects.enterprise_risk_assistant.app import explainability_suite
+    report = explainability_suite()
+    assert len(report["cases"]) == 3
+    assert report["total_checks"] > 0
+    assert report["suite_consistency_rate"] == 1.0
+
+def test_explainability_flags_missing_policy_version():
+    from projects.enterprise_risk_assistant.app import explainability_checks
+    trace = evaluate_case(CaseInput(event_frequency=0.01, severity=0.01))
+    trace["policy_version"] = ""
+    report = explainability_checks(trace)
+    assert report["checks"]["policy_version_present"] is False
+    assert report["passed"] < report["total"]
+
