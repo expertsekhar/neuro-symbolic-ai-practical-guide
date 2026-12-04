@@ -36,3 +36,10 @@ curl -X POST http://127.0.0.1:8000/evaluate \
 - **Audit trace:** API response includes model method, fired rules, graph path, retrieved source IDs and explanation.
 
 All data are synthetic. This project is for education only, not a production safety, credit, compliance or operational decision system. CORS is permissive for local demonstration and must be restricted before deployment.
+
+ 
+## Audit, policy and human review
+
+Every API evaluation is persisted to SQLite with its complete JSON decision trace. The default database is data/audit.db; set NEUROSYMBOLIC_AUDIT_DB to select another local path. Cases requiring human review create a PENDING queue item. Reviewers can record APPROVED or REJECTED with a reviewer identifier and comment; each item can be decided only once.
+
+The active demonstration policy is data/policy.json and its version appears in each evaluation. New endpoints: GET /policy, GET /audit, GET /audit/{id}, GET /reviews, and POST /reviews/{id}. This educational sample does not provide authentication, role-based authorisation, tamper-evident storage, retention controls, or production approval controls. Do not expose these endpoints publicly or use this application for real decisions.

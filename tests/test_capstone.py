@@ -47,3 +47,25 @@ def test_input_validation_rejects_out_of_range():
     except Exception:
         return
     raise AssertionError("Out-of-range input should be rejected")
+
+def test_audit_and_review_storage(tmp_path, monkeypatch):
+    from projects.enterprise_risk_assistant import audit_store
+    monkeypatch.setattr(audit_store, "DB_PATH", tmp_path / "audit.sqlite3")
+    audit_store.init_db()
+    payload = {"case_id": "audit-demo", "decision": "HUMAN_REVIEW", "policy_version": "1.0.0"}
+    audit_id = audit_store.save_evaluation(payload)
+    audit_store.create_review(audit_id, "audit-demo")
+    assert audit_store.get_audit(audit_id)["payload"]["case_id"] == "audit-demo"
+    review = audit_store.list_reviews()[0]
+    assert review["status"] == "PENDING"
+    assert audit_store.update_review(review["id"], "APPROVED", "Reviewer", "Checked")["status"] == "APPROVED"
+    assert audit_store.update_review(review["id"], "REJECTED", "Other", "") is None
+
+def test_policy_and_governance_routes_registered():
+    paths = {route.path for route in app.routes}
+    assert {"/policy", "/audit", "/audit/{audit_id}", "/reviews", "/reviews/{review_id}"}.issubset(paths)
+
+def test_policy_version_is_in_evaluation():
+    from projects.enterprise_risk_assistant.app import POLICY
+    result = evaluate_case(CaseInput(event_frequency=0.01, severity=0.01))
+    assert result["policy_version"] == POLICY["version"]
