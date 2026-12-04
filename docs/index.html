@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Practical companion to Neuro-Symbolic AI: chapter guides, hands-on labs, notebooks and architecture resources.">
+<title>Neuro-Symbolic AI | Practical Learning Companion</title>
+<style>
+:root{color-scheme:light;--ink:#17233b;--muted:#5d6b82;--line:#dce4ef;--paper:#f5f8fc;--blue:#2457c5;--navy:#101d35;--mint:#dff5ed}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;background:var(--paper);color:var(--ink)}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}.wrap{max-width:1120px;margin:auto;padding:0 24px}
+header{background:var(--navy);color:white;padding:64px 0 58px}.eyebrow{color:#9fc3ff;text-transform:uppercase;letter-spacing:.14em;font-size:.78rem;font-weight:700}
+h1{font-size:clamp(2.2rem,5vw,4rem);line-height:1.08;max-width:850px;margin:16px 0}.sub{color:#d2dced;max-width:760px;font-size:1.12rem}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}.btn{display:inline-block;padding:11px 17px;border-radius:9px;background:#fff;color:var(--navy);font-weight:700}.btn.secondary{background:transparent;color:white;border:1px solid #71819b}
+main{padding:36px 0 70px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:-58px;position:relative}.stat,.panel,.item{background:white;border:1px solid var(--line);border-radius:14px}.stat{padding:18px 20px;box-shadow:0 8px 24px #101d3510}.stat strong{display:block;font-size:1.7rem}.stat span,.muted{color:var(--muted)}
+section{margin-top:42px}.section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}h2{font-size:1.7rem;margin:0 0 5px}h3{margin:0 0 6px;font-size:1rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:12px;margin-top:18px}.item{padding:17px;display:flex;gap:12px;align-items:flex-start}.num{flex:0 0 34px;height:34px;border-radius:9px;background:#edf3ff;color:var(--blue);display:grid;place-items:center;font-weight:800;font-size:.85rem}.item p{margin:0;color:var(--muted);font-size:.9rem}.item a{font-weight:700}.panel{padding:22px;margin-top:18px}.resource-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.resource{padding:17px;border:1px solid var(--line);border-radius:11px}.resource p{margin:4px 0 0;color:var(--muted);font-size:.9rem}
+footer{background:var(--navy);color:#cbd6e7;padding:28px 0;font-size:.9rem}footer a{color:#b9d0ff}.note{font-size:.88rem;color:var(--muted)}
+@media(max-width:620px){.stats{grid-template-columns:1fr;margin-top:-30px}.wrap{padding:0 17px}header{padding:48px 0 48px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="eyebrow">Practical learning companion</div>
+<h1>Neuro-Symbolic AI</h1>
+<p class="sub">Bridging neural networks and symbolic reasoning through clear chapter guides, runnable Python labs, notebooks and an applied project.</p>
+<div class="actions"><a class="btn" href="https://github.com/expertsekhar/neuro-symbolic-ai-practical-guide">Explore the GitHub repository</a><a class="btn secondary" href="#chapters">Start learning</a></div>
+</div></header>
+<main class="wrap">
+<div class="stats"><div class="stat"><strong>25</strong><span>Chapter study guides</span></div><div class="stat"><strong>10</strong><span>Runnable practical labs</span></div><div class="stat"><strong>2</strong><span>Jupyter notebooks</span></div></div>
+<section id="start"><div class="section-head"><div><h2>Learning path</h2><p class="muted">A suggested route from foundations to implementation.</p></div></div>
+<div class="resource-grid">
+<div class="resource"><h3>1. Understand</h3><p>Build foundations in neural networks, logic, knowledge representation and reasoning.</p></div>
+<div class="resource"><h3>2. Experiment</h3><p>Run the labs, inspect the code and modify the examples to test your understanding.</p></div>
+<div class="resource"><h3>3. Integrate</h3><p>Combine learned signals, explicit constraints, retrieved evidence and traceable decisions.</p></div>
+<div class="resource"><h3>4. Evaluate</h3><p>Test assumptions, measure performance and consider governance before deployment.</p></div>
+</div></section>
+<section id="chapters"><div class="section-head"><div><h2>Chapter guides</h2><p class="muted">25 concise study guides aligned to the book's structure.</p></div><a href="https://github.com/expertsekhar/neuro-symbolic-ai-practical-guide/tree/main/chapters">Browse chapter files →</a></div><div class="grid" id="chapter-list"></div></section>
+<section id="labs"><div class="section-head"><div><h2>Hands-on labs</h2><p class="muted">Runnable examples. Each lab folder includes its own instructions.</p></div><a href="https://github.com/expertsekhar/neuro-symbolic-ai-practical-guide/tree/main/labs">Browse all labs →</a></div><div class="grid" id="lab-list"></div></section>
+<section id="resources"><h2>Code and reference resources</h2><div class="resource-grid">
+<div class="resource"><h3><a href="https://github.com/expertsekhar/neuro-symbolic-ai-practical-guide/tree/main/notebooks">Jupyter notebooks</a></h3><p>Interactive demonstrations of symbolic rules and neural scores with guardrails.</p></div>
+<div class="resource"><h3><a href="https://github.com/expertsekhar/neuro-symbolic-ai-practical-guide/tree/main/projects/enterprise_risk_assistant">Enterprise risk assistant</a></h3><p>Educational capstone showing a traceable neuro-symbolic workflow and API.</p></div>
+<div class="resource"><h3><a href="READER_GUIDE.md">Reader guide</a></h3><p>How to navigate the companion and get the most from the exercises.</p></div>
+<div class="resource"><h3><a href="architecture/REFERENCE_ARCHITECTURE.md">Reference architecture</a></h3><p>Architecture notes for integrating neural and symbolic components.</p></div>
+<div class="resource"><h3><a href="https://github.com/expertsekhar/neuro-symbolic-ai-practical-guide/actions">Test and build status</a></h3><p>View automated checks and repository workflow runs.</p></div>
+<div class="resource"><h3><a href="https://github.com/expertsekhar/neuro-symbolic-ai-practical-guide/blob/main/CONTRIBUTING.md">Contributing</a></h3><p>Guidance for improving examples and contributing changes.</p></div>
+</div></section>
+<section><div class="panel"><h2>About this companion</h2><p>This site accompanies <em>Neuro-Symbolic AI: Bridging Neural Networks and Symbolic Reasoning</em> by Satya Sekhar Das Mandal. Chapter pages are study guides, not full reproductions of the book. The code is designed for learning and experimentation; validate and adapt it before any real-world deployment.</p><p class="note">Examples may use simplified logic, synthetic data and baseline methods. They are not validated decision systems and should not be used to make consequential decisions.</p></div></section>
+</main>
+<footer><div class="wrap">© Satya Sekhar Das Mandal · <a href="https://github.com/expertsekhar/neuro-symbolic-ai-practical-guide">Open-source learning companion on GitHub</a></div></footer>
+<script>
+const chapters = [
+"Introduction to Neuro-Symbolic AI","Evolution of AI: Symbolic to Neural","Neural Networks and Deep Learning","Mathematical Foundations","Symbolic AI: Logic, Rules and Knowledge Representation","Knowledge Graphs and Ontologies","Automated Reasoning and Inference Engines","Neural-Symbolic Integration","Differentiable Logic and Neural-Symbolic Learning","Neuro-Symbolic NLP","LLMs and Symbolic Reasoning","RAG and Knowledge Grounding","Planning, Search and Constraint Solving","Computer Vision","Robotics and Autonomous Systems","Building Applications with Python","Frameworks, Libraries and Development Tools","Enterprise Architecture","Explainability, Trust, Safety and AI Governance","Evaluation, Testing and Benchmarking","Deployment, Scaling and MLOps","Industry Use Cases and Case Studies","Advanced Research Directions","Complete Project","Future of Hybrid Intelligence"
+];
+const labs = [
+["Symbolic rules and forward chaining","lab01_symbolic_rules"],["Knowledge graph construction and querying","lab02_knowledge_graph"],["Neural score with rule-based validation","lab03_neural_plus_rules"],["Fuzzy logic operators","lab04_fuzzy_logic"],["Structured output validation","lab05_structured_validation"],["Retrieval and knowledge grounding","lab06_retrieval_grounding"],["Planning and constraint solving","lab07_planning_constraints"],["Explainability and decision tracing","lab08_explainability_trace"],["Evaluation and robustness basics","lab09_evaluation_robustness"],["End-to-end neuro-symbolic workflow","lab10_end_to_end_app"]
+];
+function addCards(target, items, makeHref, description) {
+ const root=document.getElementById(target);
+ items.forEach((item,i)=>{
+  const title=Array.isArray(item)?item[0]:item;
+  const path=Array.isArray(item)?item[1]:"chapter-"+String(i+1).padStart(2,"0");
+  const card=document.createElement("article");card.className="item";
+  const num=document.createElement("span");num.className="num";num.textContent=String(i+1).padStart(2,"0");
+  const body=document.createElement("div");const link=document.createElement("a");link.href=makeHref(path);link.textContent=title;
+  const p=document.createElement("p");p.textContent=description;
+  body.append(link,p);card.append(num,body);root.append(card);
+ });
+}
+addCards("chapter-list",chapters,p=>"https://github.com/expertsekhar/neuro-symbolic-ai-practical-guide/tree/main/chapters/"+p,"Open chapter study guide on GitHub.");
+addCards("lab-list",labs,p=>"https://github.com/expertsekhar/neuro-symbolic-ai-practical-guide/tree/main/labs/"+p,"Open lab instructions and runnable Python code.");
+</script>
+</body></html>
