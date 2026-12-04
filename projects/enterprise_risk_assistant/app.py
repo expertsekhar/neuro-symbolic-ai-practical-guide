@@ -7,6 +7,7 @@ import numpy as np
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from .audit_store import init_db, save_evaluation, list_audits, get_audit, create_review, list_reviews, update_review
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 
@@ -14,6 +15,8 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 EVIDENCE = json.loads((DATA / "evidence.json").read_text(encoding="utf-8"))
 GRAPH_DATA = json.loads((DATA / "knowledge_graph.json").read_text(encoding="utf-8"))
+POLICY = json.loads((DATA / "policy.json").read_text(encoding="utf-8"))
+init_db()
 
 app = FastAPI(title="Enterprise Neuro-Symbolic Assistant", version="2.0.0",
               description="Synthetic teaching example: trained classifier, TF-IDF retrieval, graph constraints and symbolic rules.")
@@ -93,9 +96,11 @@ def evaluate_case(case: CaseInput) -> dict[str, Any]:
         {"rule": "evidence_available", "fired": bool(evidence),
          "reason": "Relevant evidence passages were retrieved."},
     ]
-    review = case.safety_alert or not case.identity_verified or signal >= 0.70
+    threshold = float(POLICY["rules"]["model_probability_threshold"])
+    review = (POLICY["rules"]["safety_alert_requires_review"] and case.safety_alert) or (POLICY["rules"]["unverified_identity_requires_review"] and not case.identity_verified) or (POLICY["rules"]["enable_model_threshold"] and signal >= threshold)
     return {
         "case_id": case.case_id, "decision": "HUMAN_REVIEW" if review else "MONITOR",
+        "policy_version": POLICY["version"],
         "human_review_required": review,
         "model_signal": {"value": signal, "method": "scikit-learn LogisticRegression",
                          "training_data": "synthetic, generated with fixed random seed",
@@ -133,4 +138,44 @@ def get_graph():
 
 @app.post("/evaluate")
 def evaluate(case: CaseInput):
-    return evaluate_case(case)
+    result = evaluate_case(case)
+    audit_id = save_evaluation(result)
+    result["audit_id"] = audit_id
+    if result["human_review_required"]:
+        create_review(audit_id, result["case_id"])
+    return result
+
+@app.get("/policy")
+def get_policy():
+    return POLICY
+
+@app.get("/audit")
+def audit_history(limit: int = 50):
+    if limit < 1 or limit > 200:
+        raise HTTPException(status_code=400, detail="limit must be between 1 and 200")
+    return list_audits(limit)
+
+@app.get("/audit/{audit_id}")
+def audit_detail(audit_id: int):
+    record = get_audit(audit_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Audit record not found")
+    return record
+
+class ReviewUpdate(BaseModel):
+    status: str = Field(pattern="^(APPROVED|REJECTED)$")
+    reviewer: str = Field(min_length=1, max_length=80)
+    comment: str = Field(default="", max_length=500)
+
+@app.get("/reviews")
+def review_queue(status: str = "PENDING"):
+    if status not in {"PENDING", "APPROVED", "REJECTED", "ALL"}:
+        raise HTTPException(status_code=400, detail="Unsupported review status")
+    return list_reviews(status)
+
+@app.post("/reviews/{review_id}")
+def decide_review(review_id: int, update: ReviewUpdate):
+    record = update_review(review_id, update.status, update.reviewer, update.comment)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Pending review not found")
+    return record
