@@ -312,3 +312,21 @@ def test_benchmark_adjudication_persists_and_prevents_duplicate(tmp_path, monkey
 def test_benchmark_adjudication_routes_registered():
     paths = {route.path for route in app.routes}
     assert {"/rag/benchmark/review", "/rag/benchmark/review/{case_id}", "/rag/benchmark/approved"} <= paths
+
+
+def test_benchmark_review_api_includes_full_evidence_corpus():
+    from projects.enterprise_risk_assistant.app import get_benchmark_review, EVIDENCE
+    report = get_benchmark_review()
+    assert len(report["cases"]) == 17
+    assert len(report["cases"][0]["source_passages"]) == len(EVIDENCE)
+
+def test_evaluation_reflects_persisted_adjudication(tmp_path, monkeypatch):
+    from projects.enterprise_risk_assistant import audit_store, benchmark_review_store
+    from projects.enterprise_risk_assistant.evaluation import evaluate_retrieval, load_benchmark
+    monkeypatch.setattr(audit_store, "DB_PATH", tmp_path / "dynamic-review.sqlite3")
+    benchmark_review_store.init_db()
+    case = load_benchmark()[0]
+    benchmark_review_store.save_review(case["case_id"], "APPROVED", "reviewer", "Confirmed against corpus.", case["relevant_source_ids"])
+    report = evaluate_retrieval(lambda query, limit: [], benchmark=[case])
+    assert report["cases"][0]["adjudication_status"] == "APPROVED"
+    assert report["adjudication"]["reviewed_cases"] == 1

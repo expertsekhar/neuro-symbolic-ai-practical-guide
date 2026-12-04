@@ -361,8 +361,8 @@ def get_benchmark_review():
         result.append({**case, "review_status": record.get("status", "PENDING"),
             "reviewer": record.get("reviewer"), "reviewed_at": record.get("reviewed_at"),
             "rationale": record.get("rationale", ""), "reviewed_source_ids": source_ids,
-            "source_passages": [{"id": sid, "title": evidence[sid]["title"], "text": evidence[sid]["text"]}
-                for sid in source_ids if sid in evidence]})
+            "source_passages": [{"id": source["id"], "title": source["title"], "text": source["text"]}
+                for source in EVIDENCE]})
     counts = {status: sum(1 for item in result if item["review_status"] == status) for status in ("PENDING", "APPROVED", "REJECTED")}
     return {"cases": result, "counts": counts, "approved_export_available": counts["PENDING"] == 0 and counts["REJECTED"] == 0}
 

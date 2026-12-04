@@ -98,6 +98,11 @@ def evaluate_retrieval(
     relevant_cases = len(reciprocal_ranks)
     review = load_review_manifest()
     review_by_id = {item["case_id"]: item for item in review["cases"]}
+    try:
+        from . import benchmark_review_store
+        review_by_id.update({item["case_id"]: item for item in benchmark_review_store.list_reviews()})
+    except (ImportError, RuntimeError):
+        pass
     for item in per_case:
         item["adjudication_status"] = review_by_id.get(item["case_id"], {}).get("status", "UNTRACKED")
 
@@ -120,10 +125,10 @@ def evaluate_retrieval(
             for label in ("RETRIEVAL_MISS", "RANKING_ISSUE", "FALSE_POSITIVE_NO_ABSTENTION", "CORRECT_ABSTENTION", "GROUNDED_RETRIEVAL")
         },
         "adjudication": {
-            "status": review["status"],
-            "reviewed_cases": sum(1 for item in review["cases"] if item["status"] == "APPROVED"),
-            "pending_cases": sum(1 for item in review["cases"] if item["status"] == "PENDING"),
-            "rejected_cases": sum(1 for item in review["cases"] if item["status"] == "REJECTED"),
+            "status": "HUMAN_REVIEWED" if all(review_by_id.get(case["case_id"], {}).get("status") == "APPROVED" for case in cases) else "PENDING_HUMAN_REVIEW",
+            "reviewed_cases": sum(1 for case in cases if review_by_id.get(case["case_id"], {}).get("status") == "APPROVED"),
+            "pending_cases": sum(1 for case in cases if review_by_id.get(case["case_id"], {}).get("status", "PENDING") == "PENDING"),
+            "rejected_cases": sum(1 for case in cases if review_by_id.get(case["case_id"], {}).get("status") == "REJECTED"),
         },
         "cases": per_case,
         "notice": "Small synthetic teaching benchmark. Labels remain pending human adjudication until reviewers approve them; metrics are not evidence of production quality or calibrated confidence.",
