@@ -174,3 +174,29 @@ def test_hybrid_retrieval_abstains_for_unrelated_terms():
     from projects.enterprise_risk_assistant.app import retrieve_hybrid_evidence
     assert retrieve_hybrid_evidence("quasar banana telescope") == []
 
+
+
+def test_hybrid_retrieval_does_not_accept_character_only_noise():
+    from projects.enterprise_risk_assistant.app import retrieve_hybrid_evidence
+    assert retrieve_hybrid_evidence("quasar banana telescope") == []
+
+def test_semantic_scores_with_pluggable_embedding_provider():
+    from projects.enterprise_risk_assistant.embeddings import semantic_scores
+    class FakeProvider:
+        def encode(self, texts):
+            vectors = {"query": [1.0, 0.0], "relevant": [0.9, 0.1], "other": [0.0, 1.0]}
+            return __import__("numpy").array([vectors[text] for text in texts])
+    scores = semantic_scores("query", ["relevant", "other"], FakeProvider())
+    assert scores[0] > scores[1]
+    assert scores[0] > 0.9
+
+def test_semantic_scores_empty_inputs():
+    from projects.enterprise_risk_assistant.embeddings import semantic_scores
+    class NeverCalled:
+        def encode(self, texts):
+            raise AssertionError("Should not encode empty input")
+    assert semantic_scores("", ["doc"], NeverCalled()) == []
+    assert semantic_scores("query", [], NeverCalled()) == []
+
+def test_semantic_route_registered():
+    assert "/rag/semantic" in {route.path for route in app.routes}

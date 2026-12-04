@@ -47,10 +47,22 @@ Each API evaluation is persisted to SQLite with its complete JSON trace. Set `NE
 - `GET /reviews?status=PENDING` and `POST /reviews/{id}` — human-review queue
 - `GET /metrics?limit=200` — bounded recent decision counts, review counts and mean model signal
 - `GET /explainability` — structural trace checks over three synthetic regression cases
-- `POST /rag` — TF-IDF retrieval with source citations and abstention when no evidence matches
+- `POST /rag` — hybrid lexical/graph retrieval with source citations and abstention
+- `POST /rag/semantic` — optional sentence-embedding retrieval fused with lexical/graph ranks
 
 Monitoring metrics are descriptive summaries, not a validated drift detector or model-performance assessment. Explainability checks validate trace structure and internal consistency only; they do not prove factual correctness, fairness, causality or model validity. The sample has no authentication, role-based authorisation, tamper-evident storage, retention controls or production approval controls. Do not expose it publicly or use it for real decisions.
 
 ## Grounded RAG demonstration
 
 Send `{"query":"safety alert inspection","top_k":3}` to `POST /rag`. The endpoint retrieves passages from `data/evidence.json`, returns an extractive answer and source IDs, and abstains when no passage matches. It uses word and character TF-IDF indexes, expands matched concepts through the NetworkX knowledge graph, and fuses ranked lists using reciprocal-rank fusion. It does not use an LLM, transformer embeddings or a vector database. Each result exposes component retrieval signals; the fused score is not calibrated confidence. Match scores are lexical relevance signals, not calibrated confidence. This deliberately small implementation makes grounding and abstention behaviour inspectable before adding a generative model.
+
+## Optional semantic embeddings
+
+The default installation remains lightweight. To enable a real local sentence-embedding model:
+
+```bash
+pip install -r requirements-semantic.txt
+uvicorn projects.enterprise_risk_assistant.app:app --reload
+```
+
+`POST /rag/semantic` lazily loads `sentence-transformers/all-MiniLM-L6-v2` by default. Set `NEUROSYMBOLIC_EMBEDDING_MODEL` to another compatible local model name. The first run may download model weights. The provider is pluggable through the `EmbeddingProvider` protocol, and tests use a deterministic fake provider without downloading models. Semantic similarities are not calibrated confidence; answers remain extractive and source-cited.

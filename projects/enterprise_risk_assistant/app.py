@@ -1,5 +1,6 @@
 """Reproducible educational neuro-symbolic API using synthetic training data."""
 from pathlib import Path
+import os
 import json
 from typing import Any
 import networkx as nx
@@ -119,7 +120,7 @@ def retrieve_hybrid_evidence(query: str, limit: int = 3) -> list[dict[str, Any]]
     fused = []
     for index, document in enumerate(EVIDENCE):
         rrf = sum(1.0 / (60 + ranks[index]) for ranks in (word_ranks, char_ranks, graph_ranks) if index in ranks)
-        if rrf <= 0:
+        if rrf <= 0 or (word_scores[index] <= 0 and graph_scores[index] <= 0):
             continue
         fused.append({"id": document["id"], "title": document["title"], "text": document["text"],
                       "match_score": round(float(rrf), 6), "retrieval_signals": {
@@ -127,6 +128,43 @@ def retrieve_hybrid_evidence(query: str, limit: int = 3) -> list[dict[str, Any]]
                           "character_tfidf": round(float(char_scores[index]), 4),
                           "knowledge_graph_overlap": round(float(graph_scores[index]), 4)}})
     return sorted(fused, key=lambda item: (-item["match_score"], item["id"]))[:limit]
+
+def retrieve_semantic_evidence(query: str, limit: int = 3, provider=None) -> list[dict[str, Any]]:
+    """Rank the full evidence corpus with a pluggable sentence-embedding provider."""
+    if not query.strip() or limit <= 0:
+        return []
+    if provider is None:
+        from .embeddings import SentenceTransformerProvider
+        model_name = os.getenv("NEUROSYMBOLIC_EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
+        provider = SentenceTransformerProvider(model_name)
+    from .embeddings import semantic_scores
+    scores = semantic_scores(query, DOCUMENT_TEXTS, provider)
+    ranked = sorted(enumerate(scores), key=lambda item: (-item[1], EVIDENCE[item[0]]["id"]))
+    return [{"id": EVIDENCE[i]["id"], "title": EVIDENCE[i]["title"], "text": EVIDENCE[i]["text"],
+             "semantic_score": round(float(score), 6)} for i, score in ranked[:limit]]
+
+def retrieve_semantic_hybrid(query: str, limit: int = 3, provider=None) -> list[dict[str, Any]]:
+    """Fuse semantic embedding ranks with lexical/graph hybrid ranks using RRF."""
+    lexical = retrieve_hybrid_evidence(query, limit=len(EVIDENCE))
+    semantic = retrieve_semantic_evidence(query, limit=len(EVIDENCE), provider=provider)
+    rank_maps = []
+    for results in (lexical, semantic):
+        rank_maps.append({item["id"]: rank + 1 for rank, item in enumerate(results)})
+    semantic_by_id = {item["id"]: item for item in semantic}
+    fused = []
+    for document in EVIDENCE:
+        source_id = document["id"]
+        score = sum(1.0 / (60 + ranks[source_id]) for ranks in rank_maps if source_id in ranks)
+        if score <= 0:
+            continue
+        fused.append({"id": source_id, "title": document["title"], "text": document["text"],
+                      "match_score": round(score, 6),
+                      "retrieval_signals": {
+                          "lexical_graph_rank": rank_maps[0].get(source_id),
+                          "semantic_rank": rank_maps[1].get(source_id),
+                          "semantic_similarity": semantic_by_id.get(source_id, {}).get("semantic_score")}})
+    return sorted(fused, key=lambda item: (-item["match_score"], item["id"]))[:limit]
+
 
 class RagQuery(BaseModel):
     query: str = Field(min_length=3, max_length=300)
@@ -272,6 +310,21 @@ def get_metrics(limit: int = 200):
     if limit < 1 or limit > 200:
         raise HTTPException(status_code=400, detail="limit must be between 1 and 200")
     return monitoring_metrics(limit)
+
+@app.post("/rag/semantic")
+def semantic_rag_query(request: RagQuery):
+    try:
+        matches = retrieve_semantic_hybrid(request.query, request.top_k)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    if not matches:
+        return {"query": request.query, "abstained": True, "answer": "No evidence was retrieved.", "citations": []}
+    return {"query": request.query, "abstained": False,
+            "answer": "Based only on retrieved passages: " + " ".join(item["text"] for item in matches),
+            "citations": [{"source_id": item["id"], "title": item["title"], "match_score": item["match_score"],
+                           "semantic_similarity": item["retrieval_signals"]["semantic_similarity"]} for item in matches],
+            "retrieval_method": "Sentence embeddings + lexical/graph RRF",
+            "notice": "Extractive answer; semantic similarities are not calibrated confidence."}
 
 @app.post("/rag")
 def rag_query(request: RagQuery):
