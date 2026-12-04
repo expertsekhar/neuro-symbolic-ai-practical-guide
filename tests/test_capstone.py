@@ -238,3 +238,28 @@ def test_retriever_comparison_reports_metric_deltas():
 
 def test_rag_comparison_route_registered():
     assert "/rag/compare" in {route.path for route in app.routes}
+
+
+def test_expanded_benchmark_covers_query_difficulty_and_types():
+    from projects.enterprise_risk_assistant.evaluation import load_benchmark, evaluate_retrieval
+    cases = load_benchmark()
+    kinds = {case["query_type"] for case in cases}
+    assert len(cases) >= 15
+    assert {"direct", "paraphrase", "difficult", "ambiguous", "abstain"} <= kinds
+    report = evaluate_retrieval(lambda query, limit: [], top_k=3, benchmark=cases)
+    assert report["query_type_summary"]["paraphrase"]["cases"] >= 3
+    assert report["query_type_summary"]["abstain"]["expected_abstentions"] >= 2
+    assert all("query_type" in case for case in report["cases"])
+
+def test_benchmark_rejects_duplicate_case_ids():
+    from projects.enterprise_risk_assistant.evaluation import evaluate_retrieval
+    cases = [
+        {"case_id": "duplicate", "query": "first", "relevant_source_ids": []},
+        {"case_id": "duplicate", "query": "second", "relevant_source_ids": []},
+    ]
+    try:
+        evaluate_retrieval(lambda query, limit: [], benchmark=cases)
+    except ValueError as exc:
+        assert "duplicate" in str(exc)
+        return
+    raise AssertionError("Duplicate benchmark IDs should be rejected")

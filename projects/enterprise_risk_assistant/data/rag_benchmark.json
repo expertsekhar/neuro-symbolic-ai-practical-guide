@@ -1,35 +1,19 @@
 [
-  {
-    "case_id": "safety-inspection",
-    "query": "safety alert inspection",
-    "relevant_source_ids": [
-      "OPS-003"
-    ]
-  },
-  {
-    "case_id": "identity-policy",
-    "query": "identity verification manual review",
-    "relevant_source_ids": [
-      "POL-002"
-    ]
-  },
-  {
-    "case_id": "severity-review",
-    "query": "high severity incidents human review",
-    "relevant_source_ids": [
-      "POL-001"
-    ]
-  },
-  {
-    "case_id": "audit-evidence",
-    "query": "audit trail evidence references model signal",
-    "relevant_source_ids": [
-      "GOV-004"
-    ]
-  },
-  {
-    "case_id": "unanswerable",
-    "query": "quasar banana telescope",
-    "relevant_source_ids": []
-  }
+  {"case_id":"safety-inspection-direct","query":"safety alert inspection","query_type":"direct","relevant_source_ids":["OPS-003"]},
+  {"case_id":"identity-policy-direct","query":"identity verification manual review","query_type":"direct","relevant_source_ids":["POL-002"]},
+  {"case_id":"severity-review-direct","query":"high severity incidents human review","query_type":"direct","relevant_source_ids":["POL-001"]},
+  {"case_id":"audit-evidence-direct","query":"audit trail evidence references model signal","query_type":"direct","relevant_source_ids":["GOV-004"]},
+  {"case_id":"safety-paraphrase","query":"after a hazard is reported what checks must happen before release","query_type":"paraphrase","relevant_source_ids":["OPS-003"]},
+  {"case_id":"identity-paraphrase","query":"when can a case move forward without a person checking it","query_type":"paraphrase","relevant_source_ids":["POL-002"]},
+  {"case_id":"severity-paraphrase","query":"who must examine a serious event before operations continue","query_type":"paraphrase","relevant_source_ids":["POL-001"]},
+  {"case_id":"audit-paraphrase","query":"what information should be preserved to reconstruct a decision later","query_type":"paraphrase","relevant_source_ids":["GOV-004"]},
+  {"case_id":"safety-difficult","query":"what remains outstanding after an incident is flagged at a site","query_type":"difficult","relevant_source_ids":["OPS-003"]},
+  {"case_id":"identity-difficult","query":"proof of who someone is and whether escalation can be skipped","query_type":"difficult","relevant_source_ids":["POL-002"]},
+  {"case_id":"severity-difficult","query":"approval gate for critical events prior to operational handover","query_type":"difficult","relevant_source_ids":["POL-001"]},
+  {"case_id":"audit-difficult","query":"traceability fields for a past automated decision","query_type":"difficult","relevant_source_ids":["GOV-004"]},
+  {"case_id":"ambiguous-review","query":"review requirements","query_type":"ambiguous","relevant_source_ids":["POL-001","POL-002"]},
+  {"case_id":"ambiguous-release","query":"requirements before release","query_type":"ambiguous","relevant_source_ids":["POL-001","OPS-003"]},
+  {"case_id":"unanswerable-astronomy","query":"quasar banana telescope","query_type":"abstain","relevant_source_ids":[]},
+  {"case_id":"unanswerable-cooking","query":"best recipe for sourdough pancakes","query_type":"abstain","relevant_source_ids":[]},
+  {"case_id":"unanswerable-finance","query":"current exchange rate for yen to rupees","query_type":"abstain","relevant_source_ids":[]}
 ]

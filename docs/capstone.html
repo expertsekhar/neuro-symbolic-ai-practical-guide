@@ -145,7 +145,7 @@ async function runRagEvaluation(){
    const row=document.createElement("div");row.className="rule";
    const title=document.createElement("strong");title.textContent=item.case_id+" · "+(item.passed?"PASS":"CHECK");row.appendChild(title);
    const details=document.createElement("div");details.className="small";
-   details.textContent="Expected: "+(item.expected_source_ids.join(", ")||"ABSTAIN")+" · Retrieved: "+(item.retrieved_source_ids.join(", ")||"none");
+   details.textContent="Type: "+(item.query_type||"unspecified")+" · Expected: "+(item.expected_source_ids.join(", ")||"ABSTAIN")+" · Retrieved: "+(item.retrieved_source_ids.join(", ")||"none");
    row.appendChild(details);rows.appendChild(row);
   });
   $("ragEvalStatus").textContent=report.notice;

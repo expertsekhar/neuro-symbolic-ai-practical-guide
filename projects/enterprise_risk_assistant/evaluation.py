@@ -26,6 +26,8 @@ def evaluate_retrieval(
     if not cases:
         raise ValueError("benchmark must contain at least one case")
 
+    seen_case_ids: set[str] = set()
+    type_stats: dict[str, dict[str, int]] = {}
     reciprocal_ranks: list[float] = []
     recalls: list[float] = []
     precisions: list[float] = []
@@ -35,6 +37,13 @@ def evaluate_retrieval(
     per_case = []
 
     for case in cases:
+        case_id = case["case_id"]
+        if case_id in seen_case_ids:
+            raise ValueError(f"duplicate benchmark case_id: {case_id}")
+        seen_case_ids.add(case_id)
+        query_type = case.get("query_type", "unspecified")
+        stats = type_stats.setdefault(query_type, {"cases": 0, "passed": 0, "abstentions": 0, "expected_abstentions": 0})
+        stats["cases"] += 1
         expected = set(case.get("relevant_source_ids", []))
         results = retriever(case["query"], limit=top_k)
         ranked_ids = [item["id"] for item in results[:top_k]]
@@ -56,7 +65,7 @@ def evaluate_retrieval(
             "expected_source_ids": sorted(expected),
             "abstained": not bool(ranked_ids),
             "expected_abstention": not bool(expected),
-            "passed": bool(set(ranked_ids).intersection(expected)) if expected else not ranked_ids,
+            "passed": passed_case,
         })
 
     relevant_cases = len(reciprocal_ranks)
@@ -70,7 +79,7 @@ def evaluate_retrieval(
             "citation_coverage": round(retrieved_expected / expected_total, 4) if expected_total else None,
             "abstention_accuracy": round(abstention_correct / len(cases), 4),
         },
-        "cases": per_case,
+        "query_type_summary": {name: {**values, "pass_rate": round(values["passed"] / values["cases"], 4), "abstentions": values["abstentions"], "expected_abstentions": values["expected_abstentions"]} for name, values in sorted(type_stats.items())},\n        "cases": per_case,
         "notice": (
             "Small synthetic teaching benchmark only. Metrics describe this fixed dataset; "
             "they are not evidence of production retrieval quality or calibrated confidence."

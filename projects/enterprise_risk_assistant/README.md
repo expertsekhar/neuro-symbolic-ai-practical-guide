@@ -76,3 +76,8 @@ Run the deterministic local benchmark with `GET /rag/evaluate?top_k=3`. The benc
 ## Comparing lexical and semantic retrieval
 
 Use `GET /rag/compare?top_k=3` to run the same benchmark against the lexical/knowledge-graph baseline and the optional sentence-embedding + lexical/graph retriever. The response includes both metric sets and candidate-minus-baseline deltas. Without the optional dependencies/model, the endpoint still returns baseline metrics and an explicit semantic-unavailable reason. Install `requirements-semantic.txt` and make model weights available to enable the comparison. This is a small synthetic benchmark, not a statistically validated comparison.
+
+
+### Benchmark query coverage
+
+The benchmark now includes direct lookups, paraphrases, harder indirect wording, ambiguous queries with multiple relevant sources, and unanswerable requests across unrelated topics. Reports group pass rates and abstention counts by query type so weaknesses are visible instead of being hidden in one aggregate score. The corpus and labels remain small, synthetic teaching fixtures; expand and independently review the dataset before drawing conclusions about a real deployment.
