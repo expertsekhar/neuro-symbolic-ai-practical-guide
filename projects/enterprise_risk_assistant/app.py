@@ -338,6 +338,31 @@ def evaluate_rag_retrieval(top_k: int = 3):
     from .evaluation import evaluate_retrieval
     return evaluate_retrieval(retrieve_hybrid_evidence, top_k=top_k)
 
+
+@app.get("/rag/compare")
+def compare_rag_retrievers(top_k: int = 3):
+    """Compare lexical/graph retrieval with optional sentence-embedding hybrid retrieval."""
+    if top_k < 1 or top_k > 10:
+        raise HTTPException(status_code=400, detail="top_k must be between 1 and 10")
+    from .evaluation import compare_retrievers
+    baseline = evaluate_rag_retrieval(top_k)["cases"]
+    try:
+        report = compare_retrievers(
+            retrieve_hybrid_evidence,
+            retrieve_semantic_hybrid,
+            top_k=top_k,
+        )
+        return {"semantic_available": True, **report}
+    except RuntimeError as exc:
+        return {
+            "semantic_available": False,
+            "baseline": evaluate_rag_retrieval(top_k),
+            "candidate": None,
+            "candidate_minus_baseline": None,
+            "semantic_unavailable_reason": str(exc),
+            "notice": "Install requirements-semantic.txt and allow the model weights to load to run the semantic comparison.",
+        }
+
 @app.get("/explainability")
 def get_explainability():
     return explainability_suite()

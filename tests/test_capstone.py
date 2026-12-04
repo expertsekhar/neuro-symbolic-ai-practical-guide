@@ -224,3 +224,17 @@ def test_rag_evaluation_rejects_invalid_k():
 
 def test_rag_evaluation_route_registered():
     assert "/rag/evaluate" in {route.path for route in app.routes}
+
+
+def test_retriever_comparison_reports_metric_deltas():
+    from projects.enterprise_risk_assistant.evaluation import compare_retrievers
+    relevant = lambda query, limit: [{"id": "A"}]
+    empty = lambda query, limit: []
+    cases = [{"case_id": "known", "query": "known", "relevant_source_ids": ["A"]}]
+    report = compare_retrievers(relevant, empty, top_k=1, benchmark=cases)
+    assert report["candidate_minus_baseline"]["recall_at_k"] == -1.0
+    assert report["baseline"]["metrics"]["recall_at_k"] == 1.0
+    assert report["candidate"]["metrics"]["recall_at_k"] == 0.0
+
+def test_rag_comparison_route_registered():
+    assert "/rag/compare" in {route.path for route in app.routes}

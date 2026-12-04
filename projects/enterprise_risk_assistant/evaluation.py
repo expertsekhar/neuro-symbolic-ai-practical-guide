@@ -76,3 +76,27 @@ def evaluate_retrieval(
             "they are not evidence of production retrieval quality or calibrated confidence."
         ),
     }
+
+
+
+def compare_retrievers(
+    baseline: Callable[..., list[dict[str, Any]]],
+    candidate: Callable[..., list[dict[str, Any]]],
+    top_k: int = 3,
+    benchmark: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Compare two retrievers on the same fixed cases and report metric deltas."""
+    baseline_report = evaluate_retrieval(baseline, top_k=top_k, benchmark=benchmark)
+    candidate_report = evaluate_retrieval(candidate, top_k=top_k, benchmark=benchmark)
+    metric_names = baseline_report["metrics"].keys()
+    deltas = {}
+    for name in metric_names:
+        left = baseline_report["metrics"][name]
+        right = candidate_report["metrics"][name]
+        deltas[name] = round(right - left, 4) if left is not None and right is not None else None
+    return {
+        "baseline": baseline_report,
+        "candidate": candidate_report,
+        "candidate_minus_baseline": deltas,
+        "notice": "Side-by-side results use the same small synthetic benchmark; differences are descriptive, not statistically validated.",
+    }

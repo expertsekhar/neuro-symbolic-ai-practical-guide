@@ -71,3 +71,8 @@ uvicorn projects.enterprise_risk_assistant.app:app --reload
 ## Retrieval evaluation benchmark
 
 Run the deterministic local benchmark with `GET /rag/evaluate?top_k=3`. The benchmark in `data/rag_benchmark.json` covers four answerable queries with expected evidence IDs and one deliberately unanswerable query. The report includes Recall@K, Precision@K, mean reciprocal rank (MRR), citation coverage and abstention accuracy, with per-case retrieved IDs. These metrics are computed against a small synthetic dataset and should be used to demonstrate evaluation methodology—not as evidence of production quality, model confidence or generalisation. No external API or embedding-model download is required.
+
+
+## Comparing lexical and semantic retrieval
+
+Use `GET /rag/compare?top_k=3` to run the same benchmark against the lexical/knowledge-graph baseline and the optional sentence-embedding + lexical/graph retriever. The response includes both metric sets and candidate-minus-baseline deltas. Without the optional dependencies/model, the endpoint still returns baseline metrics and an explicit semantic-unavailable reason. Install `requirements-semantic.txt` and make model weights available to enable the comparison. This is a small synthetic benchmark, not a statistically validated comparison.
