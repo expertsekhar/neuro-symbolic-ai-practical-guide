@@ -25,7 +25,7 @@
 <section class="card"><h2>6 · Decision trace (JSON)</h2><div id="trace" class="mono">No evaluation yet.</div></section>
 </div></div>
 <section class="card full"><h2>Connect to the FastAPI backend (optional)</h2><p class="hint">Run the API locally using the capstone README, then enter its base URL. The standalone demo works without a backend; the backend mode uses the Python implementation.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="apiUrl" type="url" value="http://127.0.0.1:8000" style="flex:1;min-width:220px;padding:10px;border:1px solid #cbd5e1;border-radius:8px"><button class="btn" id="connect" style="width:auto">Use API</button></div><div class="status" id="apiStatus">Standalone demonstration mode.</div></section>
-</div></main>
+</div><section class="card full" id="governance"><h2>7 · Governance dashboard (FastAPI mode)</h2><p class="hint">Connect to the API above, then load policy, audit history and pending human reviews. Local learning interface only; not a production console.</p><div class="result"><div><strong>Active policy</strong><div class="small" id="policySummary">Not loaded</div></div><button class="btn alt" id="refreshGovernance" style="width:auto">Refresh governance data</button></div><div class="cols"><div><h3>Audit history</h3><div id="auditRows" class="small">Connect and refresh.</div></div><div><h3>Human-review queue</h3><div class="field"><label for="reviewer">Reviewer identifier</label><input id="reviewer" type="text" placeholder="reviewer-01"></div><div class="field"><label for="reviewComment">Review comment</label><input id="reviewComment" type="text" placeholder="Reason for decision"></div><div id="reviewRows" class="small">No review data loaded.</div></div></div><div class="status" id="governanceStatus">Available when connected to the FastAPI backend.</div></section></main>
 <script>
 let apiMode=false;
 const $=id=>document.getElementById(id);
@@ -68,4 +68,28 @@ $("evaluate").onclick=async()=>{
   render(data);
  }catch(error){$("apiStatus").textContent="API request failed: "+error.message+". Check the server URL and ensure the API is running.";apiMode=false;}
 };
+async function govRequest(path, options={}) {
+ const base=$("apiUrl").value.replace(/\/$/,"");
+ const response=await fetch(base+path,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});
+ if(!response.ok) throw new Error("HTTP "+response.status+" from "+path);
+ return response.json();
+}
+function govText(parent,tag,value,cls){const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;parent.appendChild(el);return el;}
+async function refreshGovernance(){
+ if(!apiMode){$("governanceStatus").textContent="Select Use API first, then refresh.";return;}
+ $("governanceStatus").textContent="Loading governance data…";
+ try {
+ const data=await Promise.all([govRequest("/policy"),govRequest("/audit?limit=20"),govRequest("/reviews?status=PENDING")]);
+ const policy=data[0],audits=data[1],reviews=data[2];
+ $("policySummary").textContent=policy.name+" · Version "+policy.version+" · Effective "+policy.effective_date;
+ const auditBox=$("auditRows");auditBox.replaceChildren();
+ if(!audits.length)govText(auditBox,"p","No evaluations recorded yet.");
+ audits.forEach(a=>{const row=document.createElement("div");row.className="rule";govText(row,"strong","#"+a.id+" · "+a.case_id);govText(row,"div",a.decision+" · Policy "+a.policy_version);govText(row,"div",a.created_at,"small");auditBox.appendChild(row);});
+ const reviewBox=$("reviewRows");reviewBox.replaceChildren();
+ if(!reviews.length)govText(reviewBox,"p","No pending human reviews.");
+ reviews.forEach(item=>{const row=document.createElement("div");row.className="rule";govText(row,"strong","Review #"+item.id+" · "+item.case_id);govText(row,"div","Audit #"+item.audit_id+" · "+item.status,"small");const actions=document.createElement("div");actions.style.display="flex";actions.style.gap="8px";["APPROVED","REJECTED"].forEach(status=>{const btn=document.createElement("button");btn.className="btn alt";btn.style.width="auto";btn.textContent=status==="APPROVED"?"Approve":"Reject";btn.onclick=async()=>{const reviewer=$("reviewer").value.trim();if(!reviewer){$("governanceStatus").textContent="Enter reviewer identifier first.";return;}btn.disabled=true;try{await govRequest("/reviews/"+item.id,{method:"POST",body:JSON.stringify({status:status,reviewer:reviewer,comment:$("reviewComment").value})});$("governanceStatus").textContent="Review recorded: "+status;await refreshGovernance();}catch(error){btn.disabled=false;$("governanceStatus").textContent="Update failed: "+error.message;}};actions.appendChild(btn);});row.appendChild(actions);reviewBox.appendChild(row);});
+ $("governanceStatus").textContent="Loaded "+audits.length+" audit records and "+reviews.length+" pending reviews.";
+ } catch(error) { $("governanceStatus").textContent="Could not load governance data: "+error.message; }
+}
+$("refreshGovernance").addEventListener("click",refreshGovernance);
 </script></body></html>
