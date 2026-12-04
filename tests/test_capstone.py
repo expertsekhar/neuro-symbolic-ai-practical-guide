@@ -330,3 +330,23 @@ def test_evaluation_reflects_persisted_adjudication(tmp_path, monkeypatch):
     report = evaluate_retrieval(lambda query, limit: [], benchmark=[case])
     assert report["cases"][0]["adjudication_status"] == "APPROVED"
     assert report["adjudication"]["reviewed_cases"] == 1
+
+def test_independent_benchmark_votes_and_agreement(tmp_path, monkeypatch):
+    from projects.enterprise_risk_assistant import audit_store, benchmark_review_store
+    monkeypatch.setattr(audit_store, "DB_PATH", tmp_path / "votes.sqlite3")
+    benchmark_review_store.init_db()
+    first = benchmark_review_store.submit_vote("case-a", "APPROVED", "reviewer-one", "Evidence confirms this label.", ["OPS-003"])
+    assert first["reviewer"] == "reviewer-one"
+    assert benchmark_review_store.submit_vote("case-a", "APPROVED", "reviewer-one", "Duplicate vote.", ["OPS-003"]) is None
+    second = benchmark_review_store.submit_vote("case-a", "REJECTED", "reviewer-two", "Evidence does not support this label.", ["POL-001"])
+    assert second["status"] == "REJECTED"
+    report = benchmark_review_store.agreement_report({"case-a"})
+    assert report["status"] == "MEASURED"
+    assert report["cases_with_two_or_more_votes"] == 1
+    assert report["exact_label_agreement"] == 0.0
+    assert report["status_agreement"] == 0.0
+    assert report["unresolved_disagreement_count"] == 1
+
+def test_independent_vote_routes_registered():
+    paths = {route.path for route in app.routes}
+    assert {"/rag/benchmark/votes/{case_id}", "/rag/benchmark/votes"} <= paths

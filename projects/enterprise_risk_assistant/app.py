@@ -384,6 +384,36 @@ def adjudicate_benchmark_case(case_id: str, update: BenchmarkAdjudication):
 
 
 
+
+class BenchmarkVote(BaseModel):
+    status: str = Field(pattern="^(APPROVED|REJECTED)$")
+    reviewer: str = Field(min_length=2, max_length=80)
+    rationale: str = Field(min_length=10, max_length=1000)
+    relevant_source_ids: list[str] = Field(default_factory=list, max_length=20)
+
+
+@app.post("/rag/benchmark/votes/{case_id}")
+def submit_benchmark_vote(case_id: str, vote: BenchmarkVote):
+    from .evaluation import load_benchmark
+    known = {case["case_id"] for case in load_benchmark()}
+    if case_id not in known:
+        raise HTTPException(status_code=404, detail="Benchmark case not found")
+    source_ids = {item["id"] for item in EVIDENCE}
+    if not set(vote.relevant_source_ids).issubset(source_ids):
+        raise HTTPException(status_code=400, detail="One or more source IDs are not in the evidence corpus")
+    saved = benchmark_review_store.submit_vote(case_id, vote.status, vote.reviewer, vote.rationale, vote.relevant_source_ids)
+    if saved is None:
+        raise HTTPException(status_code=409, detail="This reviewer has already voted on this case")
+    return saved
+
+
+@app.get("/rag/benchmark/votes")
+def get_benchmark_votes():
+    from .evaluation import load_benchmark
+    known = {case["case_id"] for case in load_benchmark()}
+    votes = [vote for vote in benchmark_review_store.list_votes() if vote["case_id"] in known]
+    return {"votes": votes, "agreement": benchmark_review_store.agreement_report(known)}
+
 @app.get("/rag/benchmark/quality")
 def benchmark_quality_report():
     from .evaluation import load_benchmark
@@ -408,16 +438,11 @@ def benchmark_quality_report():
             "approval_coverage": round(statuses["APPROVED"] / len(benchmark), 4) if benchmark else 0,
             "label_changes_from_proposal": len(label_changes), "changes": label_changes,
         },
-        "reviewer_agreement": {
-            "status": "NOT_MEASURABLE_SINGLE_REVIEWER_PER_CASE",
-            "distinct_reviewers": reviewer_ids,
-            "agreement_rate": None,
-            "note": "The current workflow stores one final adjudication per case. Independent double-review is required before inter-rater agreement can be calculated.",
-        },
+        "reviewer_agreement": benchmark_review_store.agreement_report({case["case_id"] for case in benchmark}),
         "unresolved_disagreements": {
-            "count": statuses["REJECTED"],
-            "cases": [{"case_id": case["case_id"], "status": "REJECTED"} for case in benchmark if reviews.get(case["case_id"], {}).get("status") == "REJECTED"],
-            "note": "Rejected labels require follow-up; rejection is not itself a measured reviewer disagreement.",
+            "count": benchmark_review_store.agreement_report({case["case_id"] for case in benchmark})["unresolved_disagreement_count"],
+            "cases": benchmark_review_store.agreement_report({case["case_id"] for case in benchmark})["unresolved_disagreements"],
+            "note": "Disagreement means two independent votes differ on status or relevant source IDs.",
         },
         "completion": {"reviewed": len(reviewed_ids), "total": len(benchmark), "pending": statuses["PENDING"]},
         "notice": "Synthetic teaching benchmark. Label approval is not proof of external validity; reviewer agreement cannot be inferred without independent ratings.",

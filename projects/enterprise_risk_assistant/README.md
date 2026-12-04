@@ -101,3 +101,7 @@ In API mode, section 14 loads all 17 proposed cases and source passages. A revie
 ### Benchmark quality report
 
 Section 15 and `GET /rag/benchmark/quality` separate label adjudication quality from retrieval metrics. The report shows approval coverage, pending/rejected counts, changes from proposed labels, completion, and rejected cases requiring follow-up. Reviewer agreement is deliberately reported as NOT MEASURABLE: the current workflow stores one final review per case and therefore cannot calculate inter-rater reliability. Do not interpret rejected labels as proven reviewer disagreements. Independent double-review and a multi-rater adjudication model are required before reporting agreement statistics such as Cohen's kappa or Krippendorff's alpha.
+
+### Independent double-review and agreement
+
+Section 16 supports independent votes. Submit one vote per reviewer and case using POST /rag/benchmark/votes/{case_id}; duplicate votes by the same reviewer are rejected. GET /rag/benchmark/votes returns votes and agreement analysis. With two votes per case, the report calculates exact agreement on status plus evidence IDs, status-only agreement, and binary Cohen's kappa for APPROVED/REJECTED. Cases differing in either status or source IDs are listed as unresolved disagreements. Kappa is omitted when no comparable cases exist and should be interpreted cautiously on small or imbalanced samples. Independent votes do not automatically replace the separate final-adjudication/export workflow. Authentication and verified reviewer identities are not implemented.
