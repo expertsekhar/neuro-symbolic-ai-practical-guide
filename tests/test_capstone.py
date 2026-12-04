@@ -296,7 +296,7 @@ def test_evaluation_reports_adjudication_status():
     from projects.enterprise_risk_assistant.evaluation import evaluate_retrieval, load_benchmark
     first_case = load_benchmark()[0]
     report = evaluate_retrieval(lambda query, limit: [], benchmark=[first_case])
-    assert report["adjudication"]["pending_cases"] == 17
+    assert report["adjudication"]["pending_cases"] == 1
     assert report["cases"][0]["adjudication_status"] == "PENDING"
 
 

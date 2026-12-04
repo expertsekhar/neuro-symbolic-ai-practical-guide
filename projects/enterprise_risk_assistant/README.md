@@ -96,3 +96,8 @@ The benchmark now has a companion register at `data/rag_benchmark_review.json`. 
 ### Interactive human adjudication
 
 In API mode, section 14 loads all 17 proposed cases and source passages. A reviewer can correct relevant source IDs, enter an identifier and rationale, and approve or reject each case. Decisions persist in SQLite and each case can be adjudicated once. The approved export endpoint returns a HUMAN_REVIEWED dataset only when every case has been approved; otherwise it returns HTTP 409. Endpoints: GET /rag/benchmark/review, POST /rag/benchmark/review/{case_id}, and GET /rag/benchmark/approved. This demonstration has no authentication or reviewer identity verification; do not use it as a production approval system. The benchmark remains pending until real reviewers complete the process.
+
+
+### Benchmark quality report
+
+Section 15 and `GET /rag/benchmark/quality` separate label adjudication quality from retrieval metrics. The report shows approval coverage, pending/rejected counts, changes from proposed labels, completion, and rejected cases requiring follow-up. Reviewer agreement is deliberately reported as NOT MEASURABLE: the current workflow stores one final review per case and therefore cannot calculate inter-rater reliability. Do not interpret rejected labels as proven reviewer disagreements. Independent double-review and a multi-rater adjudication model are required before reporting agreement statistics such as Cohen's kappa or Krippendorff's alpha.

@@ -383,6 +383,46 @@ def adjudicate_benchmark_case(case_id: str, update: BenchmarkAdjudication):
     return record
 
 
+
+@app.get("/rag/benchmark/quality")
+def benchmark_quality_report():
+    from .evaluation import load_benchmark
+    benchmark = load_benchmark()
+    reviews = {item["case_id"]: item for item in benchmark_review_store.list_reviews()}
+    statuses = {status: sum(1 for case in benchmark
+        if reviews.get(case["case_id"], {}).get("status", "PENDING") == status)
+        for status in ("PENDING", "APPROVED", "REJECTED")}
+    reviewed = [reviews[case["case_id"]] for case in benchmark if case["case_id"] in reviews]
+    reviewed_ids = {case["case_id"] for case in benchmark if case["case_id"] in reviews}
+    label_changes = []
+    for case in benchmark:
+        record = reviews.get(case["case_id"])
+        if record and set(record["relevant_source_ids"]) != set(case.get("relevant_source_ids", [])):
+            label_changes.append({"case_id": case["case_id"], "proposed_source_ids": case.get("relevant_source_ids", []),
+                "reviewed_source_ids": record["relevant_source_ids"], "status": record["status"]})
+    reviewer_ids = sorted({item["reviewer"] for item in reviewed})
+    return {
+        "benchmark_cases": len(benchmark),
+        "label_quality": {
+            "approved": statuses["APPROVED"], "pending": statuses["PENDING"], "rejected": statuses["REJECTED"],
+            "approval_coverage": round(statuses["APPROVED"] / len(benchmark), 4) if benchmark else 0,
+            "label_changes_from_proposal": len(label_changes), "changes": label_changes,
+        },
+        "reviewer_agreement": {
+            "status": "NOT_MEASURABLE_SINGLE_REVIEWER_PER_CASE",
+            "distinct_reviewers": reviewer_ids,
+            "agreement_rate": None,
+            "note": "The current workflow stores one final adjudication per case. Independent double-review is required before inter-rater agreement can be calculated.",
+        },
+        "unresolved_disagreements": {
+            "count": statuses["REJECTED"],
+            "cases": [{"case_id": case["case_id"], "status": "REJECTED"} for case in benchmark if reviews.get(case["case_id"], {}).get("status") == "REJECTED"],
+            "note": "Rejected labels require follow-up; rejection is not itself a measured reviewer disagreement.",
+        },
+        "completion": {"reviewed": len(reviewed_ids), "total": len(benchmark), "pending": statuses["PENDING"]},
+        "notice": "Synthetic teaching benchmark. Label approval is not proof of external validity; reviewer agreement cannot be inferred without independent ratings.",
+    }
+
 @app.get("/rag/benchmark/approved")
 def export_approved_benchmark():
     from .evaluation import load_benchmark
