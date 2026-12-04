@@ -9,6 +9,12 @@ def init_db():
             case_id TEXT PRIMARY KEY, status TEXT NOT NULL, reviewer TEXT NOT NULL,
             reviewed_at TEXT NOT NULL, rationale TEXT NOT NULL, source_ids_json TEXT NOT NULL
         )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS benchmark_review_votes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, case_id TEXT NOT NULL,
+            status TEXT NOT NULL, reviewer TEXT NOT NULL, reviewed_at TEXT NOT NULL,
+            rationale TEXT NOT NULL, source_ids_json TEXT NOT NULL,
+            UNIQUE(case_id, reviewer)
+        )""")
 
 def list_reviews(status="ALL"):
     with connect() as db:
