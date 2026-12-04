@@ -59,8 +59,13 @@ def evaluate_retrieval(
             abstention_correct += int(bool(ranked_ids))
         else:
             abstention_correct += int(not ranked_ids)
+        passed_case = bool(set(ranked_ids).intersection(expected)) if expected else not ranked_ids
+        stats["passed"] += int(passed_case)
+        stats["abstentions"] += int(not ranked_ids)
+        stats["expected_abstentions"] += int(not expected)
         per_case.append({
             "case_id": case["case_id"],
+            "query_type": query_type,
             "retrieved_source_ids": ranked_ids,
             "expected_source_ids": sorted(expected),
             "abstained": not bool(ranked_ids),
@@ -79,7 +84,8 @@ def evaluate_retrieval(
             "citation_coverage": round(retrieved_expected / expected_total, 4) if expected_total else None,
             "abstention_accuracy": round(abstention_correct / len(cases), 4),
         },
-        "query_type_summary": {name: {**values, "pass_rate": round(values["passed"] / values["cases"], 4), "abstentions": values["abstentions"], "expected_abstentions": values["expected_abstentions"]} for name, values in sorted(type_stats.items())},\n        "cases": per_case,
+        "query_type_summary": {name: {**values, "pass_rate": round(values["passed"] / values["cases"], 4), "abstentions": values["abstentions"], "expected_abstentions": values["expected_abstentions"]} for name, values in sorted(type_stats.items())},\n        "query_type_summary": {name: {**values, "pass_rate": round(values["passed"] / values["cases"], 4)} for name, values in sorted(type_stats.items())},
+        "cases": per_case,
         "notice": (
             "Small synthetic teaching benchmark only. Metrics describe this fixed dataset; "
             "they are not evidence of production retrieval quality or calibrated confidence."
