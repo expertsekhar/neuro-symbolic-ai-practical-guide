@@ -294,8 +294,7 @@ def test_benchmark_review_manifest_is_explicitly_pending():
 
 def test_evaluation_reports_adjudication_status():
     from projects.enterprise_risk_assistant.evaluation import evaluate_retrieval
-    report = evaluate_retrieval(lambda query, limit: [], benchmark=[
-        {"case_id": "pending-case", "query": "test", "query_type": "abstain", "relevant_source_ids": []}
-    ])
-    assert report["adjudication"]["pending_cases"] >= 17
+    first_case = load_benchmark()[0]
+    report = evaluate_retrieval(lambda query, limit: [], benchmark=[first_case])
+    assert report["adjudication"]["pending_cases"] == 17
     assert report["cases"][0]["adjudication_status"] == "PENDING"
