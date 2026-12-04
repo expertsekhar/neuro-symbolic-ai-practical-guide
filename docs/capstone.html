@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Enterprise Neuro-Symbolic Assistant | Interactive Demo</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#18243b;background:#f3f6fb}*{box-sizing:border-box}body{margin:0}header{background:#101d35;color:#fff;padding:30px max(22px,calc((100% - 1160px)/2))}header p{color:#c6d3e6;margin:7px 0 0}.wrap{max-width:1160px;margin:24px auto;padding:0 20px}.layout{display:grid;grid-template-columns:340px 1fr;gap:18px}.panel,.card{background:#fff;border:1px solid #dce4ef;border-radius:14px;padding:20px;box-shadow:0 5px 20px #15233b08}.panel h2,.card h2{font-size:1.08rem;margin:0 0 15px}.field{margin:14px 0}.field label{display:flex;justify-content:space-between;font-size:.9rem;font-weight:650;margin-bottom:7px}.field input[type=text],.field input[type=url]{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px}.field input[type=range]{width:100%}.check{display:flex;gap:9px;align-items:center;margin:12px 0;font-size:.92rem}.btn{border:0;background:#2457c5;color:white;font-weight:700;padding:11px 16px;border-radius:9px;cursor:pointer;width:100%}.btn.alt{background:#eaf0fb;color:#234b9b;margin-top:8px}.hint,.small{color:#66748a;font-size:.83rem;line-height:1.5}.result{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.decision{font-size:1.45rem;font-weight:800}.pill{padding:6px 10px;border-radius:30px;background:#fff1d6;color:#815400;font-size:.8rem;font-weight:750}.pill.ok{background:#e2f5eb;color:#17613b}.meter{height:12px;background:#e9eef6;border-radius:9px;overflow:hidden;margin:12px 0}.meter span{display:block;height:100%;background:#416dcc;width:0}.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}.rule{border-bottom:1px solid #edf0f5;padding:10px 0;font-size:.9rem}.rule:last-child{border:0}.yes{color:#a34b00;font-weight:750}.no{color:#26704a;font-weight:750}.graph{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}.node{padding:9px 11px;border:1px solid #b9c9e5;background:#f1f5fc;border-radius:9px;font-size:.82rem;font-weight:650}.arrow{color:#74839b}.evidence{padding:12px 0;border-bottom:1px solid #edf0f5}.evidence:last-child{border:0}.evidence strong{font-size:.9rem}.evidence p{margin:5px 0;color:#56647a;font-size:.88rem}.mono{font-family:ui-monospace,monospace;font-size:.8rem;white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7fa;padding:12px;border-radius:8px}.status{font-size:.83rem;color:#64748b;margin-top:9px}.full{grid-column:1/-1}@media(max-width:800px){.layout{grid-template-columns:1fr}.cols{grid-template-columns:1fr}}
+</style></head><body>
+<header><div><div style="font-size:.76rem;letter-spacing:.14em;color:#9fc3ff;font-weight:750">INTERACTIVE CAPSTONE</div><h1 style="margin:8px 0 0;font-size:clamp(1.7rem,4vw,2.5rem)">Enterprise Neuro-Symbolic Assistant</h1><p>Explore how a numeric signal, retrieved evidence, graph relationships and explicit rules combine into an explainable outcome.</p></div></header>
+<main class="wrap"><div class="layout">
+<aside class="panel"><h2>1 · Configure a synthetic case</h2>
+<div class="field"><label for="case">Case identifier</label><input id="case" type="text" value="demo-case-001"></div>
+<div class="field"><label for="frequency">Event frequency <output id="freqOut">0.55</output></label><input id="frequency" type="range" min="0" max="1" step=".05" value=".55"></div>
+<div class="field"><label for="severity">Severity <output id="sevOut">0.45</output></label><input id="severity" type="range" min="0" max="1" step=".05" value=".45"></div>
+<label class="check"><input id="identity" type="checkbox" checked> Identity verified</label>
+<label class="check"><input id="safety" type="checkbox"> Safety alert present</label>
+<div class="field"><label for="query">Evidence search query</label><input id="query" type="text" value="safety alert human review"></div>
+<button class="btn" id="evaluate">Evaluate case</button><button class="btn alt" id="sample">Load high-risk example</button>
+<p class="hint">The score is a deterministic teaching formula, not a trained model. All evidence is synthetic.</p>
+</aside>
+<div>
+<section class="card"><div class="result"><div><div class="small">2 · Integrated outcome</div><div class="decision" id="decision">Ready to evaluate</div></div><span class="pill" id="statusPill">Awaiting input</span></div><p id="explanation" class="small">Submit a case to see the reasoning trace.</p><div class="small">Synthetic model signal: <strong id="score">—</strong></div><div class="meter"><span id="meter"></span></div><div class="small" id="method">Weighted teaching score: 65% event frequency + 35% severity.</div></section>
+<div class="cols">
+<section class="card"><h2>3 · Symbolic rule evaluation</h2><div id="rules" class="small">Rules appear after evaluation.</div></section>
+<section class="card"><h2>4 · Knowledge graph path</h2><div id="graph" class="small">Graph path appears when a constraint is triggered.</div><p class="hint">Edges represent hand-authored teaching relationships, not discovered facts.</p></section>
+<section class="card"><h2>5 · Retrieved evidence</h2><div id="evidence" class="small">Evidence references appear after evaluation.</div></section>
+<section class="card"><h2>6 · Decision trace (JSON)</h2><div id="trace" class="mono">No evaluation yet.</div></section>
+</div></div>
+<section class="card full"><h2>Connect to the FastAPI backend (optional)</h2><p class="hint">Run the API locally using the capstone README, then enter its base URL. The standalone demo works without a backend; the backend mode uses the Python implementation.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="apiUrl" type="url" value="http://127.0.0.1:8000" style="flex:1;min-width:220px;padding:10px;border:1px solid #cbd5e1;border-radius:8px"><button class="btn" id="connect" style="width:auto">Use API</button></div><div class="status" id="apiStatus">Standalone demonstration mode.</div></section>
+</div></main>
+<script>
+let apiMode=false;
+const $=id=>document.getElementById(id);
+["frequency","severity"].forEach(id=>$(id).addEventListener("input",()=>$(id==="frequency"?"freqOut":"sevOut").textContent=Number($(id).value).toFixed(2)));
+$("connect").onclick=()=>{apiMode=true;$("apiStatus").textContent="API mode selected. Evaluation will call the configured backend.";};
+$("sample").onclick=()=>{$("frequency").value=.9;$("severity").value=.85;$("identity").checked=true;$("safety").checked=true;$("query").value="safety alert inspection human review";$("freqOut").textContent=".90";$("sevOut").textContent=".85";};
+function standalone(payload){
+ const score=Number((.65*payload.event_frequency+.35*payload.severity).toFixed(4));
+ const rules=[
+  ["safety_alert_requires_review",payload.safety_alert,"Safety alert requires inspection and human review."],
+  ["identity_must_be_verified",!payload.identity_verified,"Identity verification is incomplete."],
+  ["signal_review_threshold",score>=.7,"Synthetic signal reached the configured review threshold."]
+ ];
+ const path=payload.safety_alert?["safety_alert","inspection_required","human_review","release_hold"]:(!payload.identity_verified?["identity_unverified","human_review","release_hold"]:[]);
+ const docs=[
+  {id:"POL-001",title:"Human review policy",text:"High severity incidents require immediate human review before operational release.",tags:"severity human review release"},
+  {id:"POL-002",title:"Identity verification policy",text:"Identity must be verified before a case can proceed without manual review.",tags:"identity verification manual review"},
+  {id:"OPS-003",title:"Inspection procedure",text:"A reported safety alert requires inspection and documented closure before release authorisation.",tags:"safety alert inspection release"},
+  {id:"GOV-004",title:"Audit trail standard",text:"Decisions should retain evidence references, rule outcomes and the model signal used.",tags:"audit evidence trace model"}
+ ];
+ const terms=payload.query.toLowerCase().match(/[a-z0-9]+/g)||[];
+ const evidence=docs.map(d=>({...d,match_score:terms.filter(t=>(d.title+" "+d.text+" "+d.tags).toLowerCase().includes(t)).length})).filter(d=>d.match_score>0).sort((a,b)=>b.match_score-a.match_score||a.id.localeCompare(b.id)).slice(0,3).map(({id,title,text,match_score})=>({id,title,text,match_score}));
+ const review=rules.some(r=>r[1]);
+ return {case_id:payload.case_id,decision:review?"HUMAN_REVIEW":"MONITOR",human_review_required:review,model_signal:{value:score,method:"deterministic weighted teaching score",not_a_trained_model:true},symbolic_rules:rules.map(([rule,fired,reason])=>({rule,fired,reason})).concat([{rule:"evidence_available",fired:evidence.length>0,reason:"Relevant evidence passages were retrieved."}]),knowledge_graph:{constraint_triggered:path.length>0,path,steps:path.slice(1).map((to,i)=>({from:path[i],relation:i===0&&path[0]==="safety_alert"?"triggers":i===1&&path[0]==="safety_alert"?"requires":"enforces",to}))},evidence,evidence_warning:evidence.length?null:"No matching evidence found; do not treat absence of evidence as proof.",explanation:review?"A symbolic safety, identity or signal-threshold rule requires human review.":"No mandatory review rule fired; continue monitoring under human-defined procedures.",disclaimer:"Synthetic educational demonstration only. Not validated for operational, safety, credit or compliance decisions."};
+}
+function render(data){
+ $("decision").textContent=data.decision;$("statusPill").textContent=data.human_review_required?"Human review required":"Monitoring outcome";$("statusPill").className="pill "+(data.human_review_required?"":"ok");
+ $("explanation").textContent=data.explanation;$("score").textContent=Number(data.model_signal.value).toFixed(4);$("meter").style.width=(data.model_signal.value*100)+"%";
+ $("rules").innerHTML=data.symbolic_rules.map(r=>'<div class="rule"><strong>'+r.rule+'</strong><br><span class="'+(r.fired?"yes":"no")+'">'+(r.fired?"FIRED":"NOT FIRED")+'</span> · '+r.reason+'</div>').join("");
+ const path=data.knowledge_graph.path||[];$("graph").innerHTML=path.length?'<div class="graph">'+path.map((n,i)=>(i?'<span class="arrow">→</span>':'')+'<span class="node">'+n.replaceAll("_"," ")+'</span>').join("")+'</div>':'No graph constraint path was activated for this case.';
+ $("evidence").innerHTML=data.evidence.length?data.evidence.map(e=>'<div class="evidence"><strong>'+e.id+' · '+e.title+'</strong><p>'+e.text+'</p><span class="small">Lexical match score: '+e.match_score+'</span></div>').join(""):'No matching evidence. Absence of a match is not proof that no policy exists.';
+ $("trace").textContent=JSON.stringify(data,null,2);
+}
+$("evaluate").onclick=async()=>{
+ const payload={case_id:$("case").value||"demo-case",event_frequency:Number($("frequency").value),severity:Number($("severity").value),identity_verified:$("identity").checked,safety_alert:$("safety").checked,query:$("query").value};
+ try{
+  let data;
+  if(apiMode){const response=await fetch($("apiUrl").value.replace(/\/$/,"")+"/evaluate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});if(!response.ok)throw new Error("API returned HTTP "+response.status);data=await response.json();}
+  else data=standalone(payload);
+  render(data);
+ }catch(error){$("apiStatus").textContent="API request failed: "+error.message+". Check the server URL and ensure the API is running.";apiMode=false;}
+};
+</script></body></html>

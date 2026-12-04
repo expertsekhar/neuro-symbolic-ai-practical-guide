@@ -26,7 +26,7 @@ footer{background:var(--navy);color:#cbd6e7;padding:28px 0;font-size:.9rem}foote
 <div class="actions"><a class="btn" href="https://github.com/expertsekhar/neuro-symbolic-ai-practical-guide">Explore the GitHub repository</a><a class="btn secondary" href="#chapters">Start learning</a></div>
 </div></header>
 <main class="wrap">
-<div class="stats"><div class="stat"><strong>25</strong><span>Chapter study guides</span></div><div class="stat"><strong>10</strong><span>Runnable practical labs</span></div><div class="stat"><strong>2</strong><span>Jupyter notebooks</span></div></div>
+<div class="stats"><div class="stat"><strong>25</strong><span>Chapter study guides</span></div><div class="stat"><strong>11</strong><span>Runnable practical labs</span></div><div class="stat"><strong>3</strong><span>Jupyter notebooks</span></div></div>
 <section id="start"><div class="section-head"><div><h2>Learning path</h2><p class="muted">A suggested route from foundations to implementation.</p></div></div>
 <div class="resource-grid">
 <div class="resource"><h3>1. Understand</h3><p>Build foundations in neural networks, logic, knowledge representation and reasoning.</p></div>
@@ -38,7 +38,7 @@ footer{background:var(--navy);color:#cbd6e7;padding:28px 0;font-size:.9rem}foote
 <section id="labs"><div class="section-head"><div><h2>Hands-on labs</h2><p class="muted">Runnable examples. Each lab folder includes its own instructions.</p></div><a href="https://github.com/expertsekhar/neuro-symbolic-ai-practical-guide/tree/main/labs">Browse all labs →</a></div><div class="grid" id="lab-list"></div></section>
 <section id="resources"><h2>Code and reference resources</h2><div class="resource-grid">
 <div class="resource"><h3><a href="https://github.com/expertsekhar/neuro-symbolic-ai-practical-guide/tree/main/notebooks">Jupyter notebooks</a></h3><p>Interactive demonstrations of symbolic rules and neural scores with guardrails.</p></div>
-<div class="resource"><h3><a href="https://github.com/expertsekhar/neuro-symbolic-ai-practical-guide/tree/main/projects/enterprise_risk_assistant">Enterprise risk assistant</a></h3><p>Educational capstone showing a traceable neuro-symbolic workflow and API.</p></div>
+<div class="resource"><h3><a href="capstone.html">Interactive enterprise assistant</a></h3><p>Explore model signals, symbolic rules, knowledge graph paths and evidence in a browser demo.</p></div>
 <div class="resource"><h3><a href="READER_GUIDE.md">Reader guide</a></h3><p>How to navigate the companion and get the most from the exercises.</p></div>
 <div class="resource"><h3><a href="architecture/REFERENCE_ARCHITECTURE.md">Reference architecture</a></h3><p>Architecture notes for integrating neural and symbolic components.</p></div>
 <div class="resource"><h3><a href="https://github.com/expertsekhar/neuro-symbolic-ai-practical-guide/actions">Test and build status</a></h3><p>View automated checks and repository workflow runs.</p></div>
@@ -52,7 +52,7 @@ const chapters = [
 "Introduction to Neuro-Symbolic AI","Evolution of AI: Symbolic to Neural","Neural Networks and Deep Learning","Mathematical Foundations","Symbolic AI: Logic, Rules and Knowledge Representation","Knowledge Graphs and Ontologies","Automated Reasoning and Inference Engines","Neural-Symbolic Integration","Differentiable Logic and Neural-Symbolic Learning","Neuro-Symbolic NLP","LLMs and Symbolic Reasoning","RAG and Knowledge Grounding","Planning, Search and Constraint Solving","Computer Vision","Robotics and Autonomous Systems","Building Applications with Python","Frameworks, Libraries and Development Tools","Enterprise Architecture","Explainability, Trust, Safety and AI Governance","Evaluation, Testing and Benchmarking","Deployment, Scaling and MLOps","Industry Use Cases and Case Studies","Advanced Research Directions","Complete Project","Future of Hybrid Intelligence"
 ];
 const labs = [
-["Symbolic rules and forward chaining","lab01_symbolic_rules"],["Knowledge graph construction and querying","lab02_knowledge_graph"],["Neural score with rule-based validation","lab03_neural_plus_rules"],["Fuzzy logic operators","lab04_fuzzy_logic"],["Structured output validation","lab05_structured_validation"],["Retrieval and knowledge grounding","lab06_retrieval_grounding"],["Planning and constraint solving","lab07_planning_constraints"],["Explainability and decision tracing","lab08_explainability_trace"],["Evaluation and robustness basics","lab09_evaluation_robustness"],["End-to-end neuro-symbolic workflow","lab10_end_to_end_app"]
+["Symbolic rules and forward chaining","lab01_symbolic_rules"],["Knowledge graph construction and querying","lab02_knowledge_graph"],["Neural score with rule-based validation","lab03_neural_plus_rules"],["Fuzzy logic operators","lab04_fuzzy_logic"],["Structured output validation","lab05_structured_validation"],["Retrieval and knowledge grounding","lab06_retrieval_grounding"],["Planning and constraint solving","lab07_planning_constraints"],["Explainability and decision tracing","lab08_explainability_trace"],["Evaluation and robustness basics","lab09_evaluation_robustness"],["End-to-end neuro-symbolic workflow","lab10_end_to_end_app"],["Graph reasoning and path explanations","lab11_graph_reasoning"]
 ];
 function addCards(target, items, makeHref, description) {
  const root=document.getElementById(target);
