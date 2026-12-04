@@ -330,6 +330,14 @@ def semantic_rag_query(request: RagQuery):
 def rag_query(request: RagQuery):
     return grounded_rag_answer(request.query, request.top_k)
 
+@app.get("/rag/evaluate")
+def evaluate_rag_retrieval(top_k: int = 3):
+    """Run the small local benchmark against the current hybrid retriever."""
+    if top_k < 1 or top_k > 10:
+        raise HTTPException(status_code=400, detail="top_k must be between 1 and 10")
+    from .evaluation import evaluate_retrieval
+    return evaluate_retrieval(retrieve_hybrid_evidence, top_k=top_k)
+
 @app.get("/explainability")
 def get_explainability():
     return explainability_suite()

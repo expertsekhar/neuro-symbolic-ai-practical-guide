@@ -1,0 +1,78 @@
+"""Small, deterministic retrieval benchmark for the synthetic capstone corpus."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Callable, Any
+
+ROOT = Path(__file__).resolve().parent
+DEFAULT_BENCHMARK = ROOT / "data" / "rag_benchmark.json"
+
+
+def load_benchmark(path: Path = DEFAULT_BENCHMARK) -> list[dict[str, Any]]:
+    """Load benchmark cases; each case lists relevant source IDs or expects abstention."""
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def evaluate_retrieval(
+    retriever: Callable[..., list[dict[str, Any]]],
+    top_k: int = 3,
+    benchmark: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Compute ranking and abstention metrics; scores are descriptive, not confidence."""
+    if not 1 <= top_k <= 10:
+        raise ValueError("top_k must be between 1 and 10")
+    cases = benchmark if benchmark is not None else load_benchmark()
+    if not cases:
+        raise ValueError("benchmark must contain at least one case")
+
+    reciprocal_ranks: list[float] = []
+    recalls: list[float] = []
+    precisions: list[float] = []
+    expected_total = 0
+    retrieved_expected = 0
+    abstention_correct = 0
+    per_case = []
+
+    for case in cases:
+        expected = set(case.get("relevant_source_ids", []))
+        results = retriever(case["query"], limit=top_k)
+        ranked_ids = [item["id"] for item in results[:top_k]]
+        hits = [source_id for source_id in ranked_ids if source_id in expected]
+        expected_total += len(expected)
+        retrieved_expected += len(set(hits))
+        if expected:
+            first_rank = next((rank for rank, source_id in enumerate(ranked_ids, 1)
+                               if source_id in expected), None)
+            reciprocal_ranks.append(1.0 / first_rank if first_rank else 0.0)
+            recalls.append(len(set(hits)) / len(expected))
+            precisions.append(len(set(hits)) / top_k)
+            abstention_correct += int(bool(ranked_ids))
+        else:
+            abstention_correct += int(not ranked_ids)
+        per_case.append({
+            "case_id": case["case_id"],
+            "retrieved_source_ids": ranked_ids,
+            "expected_source_ids": sorted(expected),
+            "abstained": not bool(ranked_ids),
+            "expected_abstention": not bool(expected),
+            "passed": bool(set(ranked_ids).intersection(expected)) if expected else not ranked_ids,
+        })
+
+    relevant_cases = len(reciprocal_ranks)
+    return {
+        "benchmark_cases": len(cases),
+        "top_k": top_k,
+        "metrics": {
+            "recall_at_k": round(sum(recalls) / relevant_cases, 4) if relevant_cases else None,
+            "precision_at_k": round(sum(precisions) / relevant_cases, 4) if relevant_cases else None,
+            "mean_reciprocal_rank": round(sum(reciprocal_ranks) / relevant_cases, 4) if relevant_cases else None,
+            "citation_coverage": round(retrieved_expected / expected_total, 4) if expected_total else None,
+            "abstention_accuracy": round(abstention_correct / len(cases), 4),
+        },
+        "cases": per_case,
+        "notice": (
+            "Small synthetic teaching benchmark only. Metrics describe this fixed dataset; "
+            "they are not evidence of production retrieval quality or calibrated confidence."
+        ),
+    }

@@ -200,3 +200,27 @@ def test_semantic_scores_empty_inputs():
 
 def test_semantic_route_registered():
     assert "/rag/semantic" in {route.path for route in app.routes}
+
+def test_rag_evaluation_metrics_and_abstention():
+    from projects.enterprise_risk_assistant.evaluation import evaluate_retrieval
+    from projects.enterprise_risk_assistant.app import retrieve_hybrid_evidence
+    report = evaluate_retrieval(retrieve_hybrid_evidence, top_k=3)
+    metrics = report["metrics"]
+    assert report["benchmark_cases"] == 5
+    assert metrics["recall_at_k"] is not None
+    assert metrics["precision_at_k"] is not None
+    assert metrics["mean_reciprocal_rank"] is not None
+    assert metrics["citation_coverage"] is not None
+    assert metrics["abstention_accuracy"] >= 0.8
+    assert report["cases"][-1]["abstained"] is True
+
+def test_rag_evaluation_rejects_invalid_k():
+    from projects.enterprise_risk_assistant.evaluation import evaluate_retrieval
+    try:
+        evaluate_retrieval(lambda query, limit: [], top_k=0, benchmark=[{"case_id":"x","query":"x","relevant_source_ids":[]}])
+    except ValueError:
+        return
+    raise AssertionError("Invalid top_k should be rejected")
+
+def test_rag_evaluation_route_registered():
+    assert "/rag/evaluate" in {route.path for route in app.routes}

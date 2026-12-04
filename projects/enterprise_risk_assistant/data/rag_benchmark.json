@@ -1,0 +1,35 @@
+[
+  {
+    "case_id": "safety-inspection",
+    "query": "safety alert inspection",
+    "relevant_source_ids": [
+      "OPS-003"
+    ]
+  },
+  {
+    "case_id": "identity-policy",
+    "query": "identity verification manual review",
+    "relevant_source_ids": [
+      "POL-002"
+    ]
+  },
+  {
+    "case_id": "severity-review",
+    "query": "high severity incidents human review",
+    "relevant_source_ids": [
+      "POL-001"
+    ]
+  },
+  {
+    "case_id": "audit-evidence",
+    "query": "audit trail evidence references model signal",
+    "relevant_source_ids": [
+      "GOV-004"
+    ]
+  },
+  {
+    "case_id": "unanswerable",
+    "query": "quasar banana telescope",
+    "relevant_source_ids": []
+  }
+]

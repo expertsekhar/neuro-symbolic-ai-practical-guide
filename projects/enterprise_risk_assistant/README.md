@@ -66,3 +66,8 @@ uvicorn projects.enterprise_risk_assistant.app:app --reload
 ```
 
 `POST /rag/semantic` lazily loads `sentence-transformers/all-MiniLM-L6-v2` by default. Set `NEUROSYMBOLIC_EMBEDDING_MODEL` to another compatible local model name. The first run may download model weights. The provider is pluggable through the `EmbeddingProvider` protocol, and tests use a deterministic fake provider without downloading models. Semantic similarities are not calibrated confidence; answers remain extractive and source-cited.
+
+
+## Retrieval evaluation benchmark
+
+Run the deterministic local benchmark with `GET /rag/evaluate?top_k=3`. The benchmark in `data/rag_benchmark.json` covers four answerable queries with expected evidence IDs and one deliberately unanswerable query. The report includes Recall@K, Precision@K, mean reciprocal rank (MRR), citation coverage and abstention accuracy, with per-case retrieved IDs. These metrics are computed against a small synthetic dataset and should be used to demonstrate evaluation methodology—not as evidence of production quality, model confidence or generalisation. No external API or embedding-model download is required.
