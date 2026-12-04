@@ -43,3 +43,10 @@ All data are synthetic. This project is for education only, not a production saf
 Every API evaluation is persisted to SQLite with its complete JSON decision trace. The default database is data/audit.db; set NEUROSYMBOLIC_AUDIT_DB to select another local path. Cases requiring human review create a PENDING queue item. Reviewers can record APPROVED or REJECTED with a reviewer identifier and comment; each item can be decided only once.
 
 The active demonstration policy is data/policy.json and its version appears in each evaluation. New endpoints: GET /policy, GET /audit, GET /audit/{id}, GET /reviews, and POST /reviews/{id}. This educational sample does not provide authentication, role-based authorisation, tamper-evident storage, retention controls, or production approval controls. Do not expose these endpoints publicly or use this application for real decisions.
+
+
+## Audit, policy and human review
+
+Each API evaluation is persisted to SQLite with its full JSON trace. The default database is data/audit.db; set NEUROSYMBOLIC_AUDIT_DB to select another local path. Cases requiring review create a PENDING queue item. Reviewers can record APPROVED or REJECTED with an identifier and comment; each item can be decided only once.
+
+The active policy is data/policy.json and its version appears in every evaluation. New endpoints: GET /policy, GET /audit, GET /audit/{id}, GET /reviews, and POST /reviews/{id}. This educational sample has no authentication, role-based authorisation, tamper-evident storage, retention controls or production approval controls. Do not expose it publicly or use it for real decisions.

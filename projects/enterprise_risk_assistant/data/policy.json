@@ -1,0 +1,12 @@
+{
+  "version": "1.0.0",
+  "name": "Educational Enterprise Risk Review Policy",
+  "effective_date": "2026-12-04",
+  "rules": {
+    "model_probability_threshold": 0.7,
+    "enable_model_threshold": true,
+    "safety_alert_requires_review": true,
+    "unverified_identity_requires_review": true
+  },
+  "notes": "Synthetic demo only; policy changes should be reviewed and version controlled."
+}
