@@ -9,6 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from .audit_store import init_db, save_evaluation, list_audits, get_audit, create_review, list_reviews, update_review
+from . import benchmark_review_store
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 
@@ -18,6 +19,7 @@ EVIDENCE = json.loads((DATA / "evidence.json").read_text(encoding="utf-8"))
 GRAPH_DATA = json.loads((DATA / "knowledge_graph.json").read_text(encoding="utf-8"))
 POLICY = json.loads((DATA / "policy.json").read_text(encoding="utf-8"))
 init_db()
+benchmark_review_store.init_db()
 
 app = FastAPI(title="Enterprise Neuro-Symbolic Assistant", version="2.0.0",
               description="Synthetic teaching example: trained classifier, TF-IDF retrieval, graph constraints and symbolic rules.")
@@ -338,6 +340,63 @@ def evaluate_rag_retrieval(top_k: int = 3):
     from .evaluation import evaluate_retrieval
     return evaluate_retrieval(retrieve_hybrid_evidence, top_k=top_k)
 
+
+
+class BenchmarkAdjudication(BaseModel):
+    status: str = Field(pattern="^(APPROVED|REJECTED)$")
+    reviewer: str = Field(min_length=2, max_length=80)
+    rationale: str = Field(min_length=10, max_length=1000)
+    relevant_source_ids: list[str] = Field(default_factory=list, max_length=20)
+
+
+@app.get("/rag/benchmark/review")
+def get_benchmark_review():
+    from .evaluation import load_benchmark
+    reviews = {item["case_id"]: item for item in benchmark_review_store.list_reviews()}
+    evidence = {item["id"]: item for item in EVIDENCE}
+    result = []
+    for case in load_benchmark():
+        record = reviews.get(case["case_id"], {})
+        source_ids = record.get("relevant_source_ids", case.get("relevant_source_ids", []))
+        result.append({**case, "review_status": record.get("status", "PENDING"),
+            "reviewer": record.get("reviewer"), "reviewed_at": record.get("reviewed_at"),
+            "rationale": record.get("rationale", ""), "reviewed_source_ids": source_ids,
+            "source_passages": [{"id": sid, "title": evidence[sid]["title"], "text": evidence[sid]["text"]}
+                for sid in source_ids if sid in evidence]})
+    counts = {status: sum(1 for item in result if item["review_status"] == status) for status in ("PENDING", "APPROVED", "REJECTED")}
+    return {"cases": result, "counts": counts, "approved_export_available": counts["PENDING"] == 0 and counts["REJECTED"] == 0}
+
+
+@app.post("/rag/benchmark/review/{case_id}")
+def adjudicate_benchmark_case(case_id: str, update: BenchmarkAdjudication):
+    from .evaluation import load_benchmark
+    known = {case["case_id"] for case in load_benchmark()}
+    if case_id not in known:
+        raise HTTPException(status_code=404, detail="Benchmark case not found")
+    source_ids = {item["id"] for item in EVIDENCE}
+    if not set(update.relevant_source_ids).issubset(source_ids):
+        raise HTTPException(status_code=400, detail="One or more source IDs are not in the evidence corpus")
+    record = benchmark_review_store.save_review(case_id, update.status, update.reviewer.strip(),
+        update.rationale.strip(), update.relevant_source_ids)
+    if record is None:
+        raise HTTPException(status_code=409, detail="This benchmark case has already been adjudicated")
+    return record
+
+
+@app.get("/rag/benchmark/approved")
+def export_approved_benchmark():
+    from .evaluation import load_benchmark
+    approved = {item["case_id"]: item for item in benchmark_review_store.list_reviews("APPROVED")}
+    benchmark = load_benchmark()
+    if len(approved) != len(benchmark):
+        raise HTTPException(status_code=409, detail="Export requires every benchmark case to be approved and none rejected")
+    exported = []
+    for case in benchmark:
+        review = approved[case["case_id"]]
+        exported.append({**case, "relevant_source_ids": review["relevant_source_ids"],
+            "adjudicated_by": review["reviewer"], "adjudicated_at": review["reviewed_at"],
+            "adjudication_rationale": review["rationale"]})
+    return {"schema_version": "1.0", "adjudication_status": "HUMAN_REVIEWED", "case_count": len(exported), "cases": exported}
 
 @app.get("/rag/compare")
 def compare_rag_retrievers(top_k: int = 3):

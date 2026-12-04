@@ -91,3 +91,8 @@ Each benchmark result now includes a diagnostic label: `RETRIEVAL_MISS` (no expe
 ## Human adjudication of the RAG benchmark
 
 The benchmark now has a companion register at `data/rag_benchmark_review.json`. It records each case, its proposed evidence IDs, a reviewer field, review timestamp, rationale and explicit PENDING status. This is an adjudication workflow—not a claim that the labels have already been human-validated. A qualified reviewer should inspect each query against `data/evidence.json`, confirm or correct the expected evidence IDs, document rationale, and approve the case before using the benchmark as validated ground truth. The evaluation response reports pending/approved/rejected counts and labels individual cases with their adjudication status. Until review is completed, all metrics remain exploratory results on proposed synthetic labels.
+
+
+### Interactive human adjudication
+
+In API mode, section 14 loads all 17 proposed cases and source passages. A reviewer can correct relevant source IDs, enter an identifier and rationale, and approve or reject each case. Decisions persist in SQLite and each case can be adjudicated once. The approved export endpoint returns a HUMAN_REVIEWED dataset only when every case has been approved; otherwise it returns HTTP 409. Endpoints: GET /rag/benchmark/review, POST /rag/benchmark/review/{case_id}, and GET /rag/benchmark/approved. This demonstration has no authentication or reviewer identity verification; do not use it as a production approval system. The benchmark remains pending until real reviewers complete the process.
