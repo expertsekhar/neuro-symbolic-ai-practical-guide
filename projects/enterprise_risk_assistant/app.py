@@ -47,6 +47,15 @@ MODEL = train_demo_model()
 DOCUMENT_TEXTS = [d["title"] + ". " + d["text"] + " " + " ".join(d.get("tags", [])) for d in EVIDENCE]
 VECTORIZER = TfidfVectorizer(ngram_range=(1, 2), stop_words="english")
 DOCUMENT_MATRIX = VECTORIZER.fit_transform(DOCUMENT_TEXTS)
+CHAR_VECTORIZER = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), min_df=1)
+CHAR_DOCUMENT_MATRIX = CHAR_VECTORIZER.fit_transform(DOCUMENT_TEXTS)
+GRAPH_ALIASES = {
+    "safety_alert": ["safety", "alert", "incident"],
+    "inspection_required": ["inspection", "inspect", "closure"],
+    "human_review": ["human", "manual", "review"],
+    "release_hold": ["release", "authorisation", "authorization", "hold"],
+    "identity_unverified": ["identity", "unverified", "verification"]
+}
 
 class CaseInput(BaseModel):
     case_id: str = Field(default="demo-case-001", min_length=1, max_length=80)
@@ -81,6 +90,43 @@ def graph_trace(identity_verified: bool, safety_alert: bool) -> dict[str, Any]:
     steps = [{"from": a, "relation": KNOWLEDGE_GRAPH[a][b]["relation"], "to": b}
              for a, b in zip(path, path[1:])]
     return {"constraint_triggered": True, "path": path, "steps": steps}
+
+def retrieve_hybrid_evidence(query: str, limit: int = 3) -> list[dict[str, Any]]:
+    """Fuse word/character TF-IDF ranks with knowledge-graph concept expansion."""
+    if not query.strip() or limit <= 0:
+        return []
+    query_vector = VECTORIZER.transform([query])
+    word_scores = (DOCUMENT_MATRIX @ query_vector.T).toarray().ravel()
+    char_vector = CHAR_VECTORIZER.transform([query])
+    char_scores = (CHAR_DOCUMENT_MATRIX @ char_vector.T).toarray().ravel()
+    tokens = set(query.lower().replace("_", " ").split())
+    matched_nodes = [node for node, aliases in GRAPH_ALIASES.items() if tokens.intersection(aliases)]
+    expanded_nodes = set(matched_nodes)
+    for node in matched_nodes:
+        expanded_nodes.update(KNOWLEDGE_GRAPH.successors(node))
+        expanded_nodes.update(KNOWLEDGE_GRAPH.predecessors(node))
+    graph_terms = set()
+    for node in expanded_nodes:
+        graph_terms.update(GRAPH_ALIASES.get(node, []))
+    graph_scores = []
+    for document in EVIDENCE:
+        doc_terms = set((document["title"] + " " + document["text"] + " " + " ".join(document.get("tags", []))).lower().replace("_", " ").split())
+        graph_scores.append(len(doc_terms.intersection(graph_terms)) / max(1, len(graph_terms)))
+    def rank_positions(scores):
+        ordered = sorted(range(len(scores)), key=lambda i: (-float(scores[i]), EVIDENCE[i]["id"]))
+        return {index: rank + 1 for rank, index in enumerate(ordered) if scores[index] > 0}
+    word_ranks, char_ranks, graph_ranks = rank_positions(word_scores), rank_positions(char_scores), rank_positions(graph_scores)
+    fused = []
+    for index, document in enumerate(EVIDENCE):
+        rrf = sum(1.0 / (60 + ranks[index]) for ranks in (word_ranks, char_ranks, graph_ranks) if index in ranks)
+        if rrf <= 0:
+            continue
+        fused.append({"id": document["id"], "title": document["title"], "text": document["text"],
+                      "match_score": round(float(rrf), 6), "retrieval_signals": {
+                          "word_tfidf": round(float(word_scores[index]), 4),
+                          "character_tfidf": round(float(char_scores[index]), 4),
+                          "knowledge_graph_overlap": round(float(graph_scores[index]), 4)}})
+    return sorted(fused, key=lambda item: (-item["match_score"], item["id"]))[:limit]
 
 class RagQuery(BaseModel):
     query: str = Field(min_length=3, max_length=300)
@@ -118,16 +164,16 @@ def evaluate_case(case: CaseInput) -> dict[str, Any]:
 
 def grounded_rag_answer(query: str, top_k: int = 3) -> dict[str, Any]:
     """Extractive RAG baseline: retrieve source passages and abstain when none match."""
-    matches = retrieve_evidence(query, limit=top_k)
+    matches = retrieve_hybrid_evidence(query, limit=top_k)
     if not matches:
         return {"query": query, "answer": "I cannot answer from the available knowledge base because no matching evidence was retrieved.",
-                "abstained": True, "citations": [], "retrieval_method": "TF-IDF lexical retrieval",
+                "abstained": True, "citations": [], "retrieval_method": "Hybrid word/character TF-IDF + knowledge-graph expansion + reciprocal-rank fusion",
                 "grounding_notice": "No external or model-generated facts were added."}
     citations = [{"source_id": item["id"], "title": item["title"], "match_score": item["match_score"]} for item in matches]
     answer = "Based only on the retrieved knowledge-base passages: " + " ".join(item["text"] for item in matches)
     return {"query": query, "answer": answer, "abstained": False, "citations": citations,
             "retrieval_method": "TF-IDF lexical retrieval",
-            "grounding_notice": "Extractive demonstration: answer text is copied from retrieved source passages; relevance scores are lexical, not calibrated confidence."}
+            "grounding_notice": "Extractive demonstration: answer text is copied from retrieved source passages. Hybrid rank scores are not calibrated confidence or true semantic similarity."}
 
 def explainability_checks(result: dict[str, Any]) -> dict[str, Any]:
     """Check structural consistency of a trace; this does not prove a decision is correct."""

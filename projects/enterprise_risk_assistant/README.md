@@ -30,7 +30,7 @@ curl -X POST http://127.0.0.1:8000/evaluate \
 ## Architecture and limitations
 
 - **Neural/statistical component:** LogisticRegression trained at startup on reproducibly generated synthetic data (seed 42). This is a genuine fitted classifier, but not trained or validated on real enterprise cases.
-- **Evidence retrieval:** TF-IDF vectorisation with unigrams and bigrams. It is a lightweight lexical baseline, not a transformer embedding model.
+- **Evidence retrieval:** Hybrid retrieval fuses word-level TF-IDF, character n-gram TF-IDF, knowledge-graph concept expansion and reciprocal-rank fusion. It remains a lexical/graph baseline, not a transformer embedding model or vector database.
 - **Knowledge graph:** NetworkX graph loaded from `data/knowledge_graph.json`; evidence documents are stored in `data/evidence.json`.
 - **Symbolic policy:** Safety alerts, unverified identity and high model probability can require human review.
 - **Audit trace:** API response includes model method, fired rules, graph path, retrieved source IDs and explanation.
@@ -53,4 +53,4 @@ Monitoring metrics are descriptive summaries, not a validated drift detector or 
 
 ## Grounded RAG demonstration
 
-Send `{"query":"safety alert inspection","top_k":3}` to `POST /rag`. The endpoint retrieves passages from `data/evidence.json`, returns an extractive answer and source IDs, and abstains when no passage matches. It uses the existing scikit-learn TF-IDF index; it does not use an LLM, transformer embeddings or a vector database. Match scores are lexical relevance signals, not calibrated confidence. This deliberately small implementation makes grounding and abstention behaviour inspectable before adding a generative model.
+Send `{"query":"safety alert inspection","top_k":3}` to `POST /rag`. The endpoint retrieves passages from `data/evidence.json`, returns an extractive answer and source IDs, and abstains when no passage matches. It uses word and character TF-IDF indexes, expands matched concepts through the NetworkX knowledge graph, and fuses ranked lists using reciprocal-rank fusion. It does not use an LLM, transformer embeddings or a vector database. Each result exposes component retrieval signals; the fused score is not calibrated confidence. Match scores are lexical relevance signals, not calibrated confidence. This deliberately small implementation makes grounding and abstention behaviour inspectable before adding a generative model.

@@ -155,3 +155,22 @@ def test_rag_query_input_validation():
         return
     raise AssertionError("Invalid RAG query should be rejected")
 
+
+def test_hybrid_retrieval_combines_lexical_and_graph_signals():
+    from projects.enterprise_risk_assistant.app import retrieve_hybrid_evidence
+    results = retrieve_hybrid_evidence("safety alert inspection")
+    assert results and results[0]["id"] == "OPS-003"
+    signals = results[0]["retrieval_signals"]
+    assert {"word_tfidf", "character_tfidf", "knowledge_graph_overlap"}.issubset(signals)
+
+def test_hybrid_retrieval_expands_related_graph_concepts():
+    from projects.enterprise_risk_assistant.app import retrieve_hybrid_evidence
+    results = retrieve_hybrid_evidence("safety")
+    ids = {item["id"] for item in results}
+    assert "OPS-003" in ids
+    assert all("retrieval_signals" in item for item in results)
+
+def test_hybrid_retrieval_abstains_for_unrelated_terms():
+    from projects.enterprise_risk_assistant.app import retrieve_hybrid_evidence
+    assert retrieve_hybrid_evidence("quasar banana telescope") == []
+
