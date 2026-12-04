@@ -6,6 +6,7 @@ from typing import Any
 import re
 import networkx as nx
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 app = FastAPI(
@@ -13,6 +14,8 @@ app = FastAPI(
     version="1.0.0",
     description="Educational example combining a numeric signal, evidence retrieval, graph context and symbolic rules.",
 )
+# Open CORS for local static learning interface only; deployment must restrict origins.
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
 EVIDENCE = {
     "POL-001": {"title": "Human review policy", "text": "High severity incidents require immediate human review before operational release.", "tags": ["severity", "human", "review", "release"]},
