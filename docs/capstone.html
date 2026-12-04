@@ -25,7 +25,7 @@
 <section class="card"><h2>6 · Decision trace (JSON)</h2><div id="trace" class="mono">No evaluation yet.</div></section>
 </div></div>
 <section class="card full"><h2>Connect to the FastAPI backend (optional)</h2><p class="hint">Run the API locally using the capstone README, then enter its base URL. The standalone demo works without a backend; the backend mode uses the Python implementation.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="apiUrl" type="url" value="http://127.0.0.1:8000" style="flex:1;min-width:220px;padding:10px;border:1px solid #cbd5e1;border-radius:8px"><button class="btn" id="connect" style="width:auto">Use API</button></div><div class="status" id="apiStatus">Standalone demonstration mode.</div></section>
-</div><section class="card full" id="governance"><h2>7 · Governance dashboard (FastAPI mode)</h2><p class="hint">Connect to the API above, then load policy, audit history and pending human reviews. Local learning interface only; not a production console.</p><div class="result"><div><strong>Active policy</strong><div class="small" id="policySummary">Not loaded</div></div><button class="btn alt" id="refreshGovernance" style="width:auto">Refresh governance data</button></div><div class="cols"><div><h3>Audit history</h3><div id="auditRows" class="small">Connect and refresh.</div></div><div><h3>Human-review queue</h3><div class="field"><label for="reviewer">Reviewer identifier</label><input id="reviewer" type="text" placeholder="reviewer-01"></div><div class="field"><label for="reviewComment">Review comment</label><input id="reviewComment" type="text" placeholder="Reason for decision"></div><div id="reviewRows" class="small">No review data loaded.</div></div></div><div class="status" id="governanceStatus">Available when connected to the FastAPI backend.</div></section></main>
+</div><section class="card full" id="governance"><h2>7 · Governance dashboard (FastAPI mode)</h2><p class="hint">Connect to the API above, then load policy, audit history and pending human reviews. Local learning interface only; not a production console.</p><div class="result"><div><strong>Active policy</strong><div class="small" id="policySummary">Not loaded</div></div><button class="btn alt" id="refreshGovernance" style="width:auto">Refresh governance data</button></div><div class="cols"><div><h3>Audit history</h3><div id="auditRows" class="small">Connect and refresh.</div></div><div><h3>Human-review queue</h3><div class="field"><label for="reviewer">Reviewer identifier</label><input id="reviewer" type="text" placeholder="reviewer-01"></div><div class="field"><label for="reviewComment">Review comment</label><input id="reviewComment" type="text" placeholder="Reason for decision"></div><div id="reviewRows" class="small">No review data loaded.</div></div></div><div class="status" id="governanceStatus">Available when connected to the FastAPI backend.</div></section><section class="card full"><h2>8 · Monitoring snapshot</h2><p class="hint">Descriptive metrics from the latest persisted evaluations. Available in API mode only.</p><button class="btn alt" id="refreshMetrics" style="width:auto">Refresh metrics</button><div class="cols"><div class="rule">Evaluations recorded: <strong id="metricEvaluations">—</strong></div><div class="rule">Mean model signal: <strong id="metricMean">—</strong></div><div class="rule">Human review decisions: <strong id="metricHumanReview">—</strong></div><div class="rule">Pending reviews: <strong id="metricPending">—</strong></div></div><div class="status" id="metricsStatus">Metrics are descriptive; this is not a validated drift detector.</div></section></main>
 <script>
 let apiMode=false;
 const $=id=>document.getElementById(id);
@@ -92,4 +92,15 @@ async function refreshGovernance(){
  } catch(error) { $("governanceStatus").textContent="Could not load governance data: "+error.message; }
 }
 $("refreshGovernance").addEventListener("click",refreshGovernance);
+async function refreshMetrics(){
+ if(!apiMode){$("metricsStatus").textContent="Select Use API first.";return;}
+ try{const m=await govRequest("/metrics?limit=200");
+ $("metricEvaluations").textContent=m.evaluations;
+ $("metricMean").textContent=m.mean_model_signal===null?"—":m.mean_model_signal;
+ $("metricHumanReview").textContent=m.decision_counts.HUMAN_REVIEW||0;
+ $("metricPending").textContent=m.review_counts.PENDING||0;
+ $("metricsStatus").textContent=m.notice;
+ }catch(error){$("metricsStatus").textContent="Metrics unavailable: "+error.message;}
+}
+$("refreshMetrics").addEventListener("click",refreshMetrics);
 </script></body></html>

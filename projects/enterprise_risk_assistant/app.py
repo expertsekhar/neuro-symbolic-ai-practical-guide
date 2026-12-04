@@ -145,6 +145,33 @@ def evaluate(case: CaseInput):
         create_review(audit_id, result["case_id"])
     return result
 
+def monitoring_metrics(limit: int = 200) -> dict[str, Any]:
+    """Summarise a bounded recent window; descriptive, not a drift guarantee."""
+    records = list_audits(limit)
+    decisions = {"HUMAN_REVIEW": 0, "MONITOR": 0}
+    scores = []
+    for record in records:
+        decisions[record["decision"]] = decisions.get(record["decision"], 0) + 1
+        detail = get_audit(record["id"])
+        if detail:
+            value = detail["payload"].get("model_signal", {}).get("value")
+            if isinstance(value, (int, float)): scores.append(float(value))
+    reviews = list_reviews("ALL")
+    review_counts = {"PENDING": 0, "APPROVED": 0, "REJECTED": 0}
+    for review in reviews:
+        review_counts[review["status"]] = review_counts.get(review["status"], 0) + 1
+    return {"window": "latest_" + str(limit) + "_audits", "evaluations": len(records),
+            "decision_counts": decisions, "review_counts": review_counts,
+            "mean_model_signal": round(sum(scores) / len(scores), 4) if scores else None,
+            "scored_evaluations": len(scores),
+            "notice": "Descriptive metrics over a bounded recent audit window; not a validated drift detector."}
+
+@app.get("/metrics")
+def get_metrics(limit: int = 200):
+    if limit < 1 or limit > 200:
+        raise HTTPException(status_code=400, detail="limit must be between 1 and 200")
+    return monitoring_metrics(limit)
+
 @app.get("/policy")
 def get_policy():
     return POLICY

@@ -91,3 +91,21 @@ def test_policy_version_is_in_evaluation():
     from projects.enterprise_risk_assistant.app import POLICY
     result = evaluate_case(CaseInput(event_frequency=0.01, severity=0.01))
     assert result["policy_version"] == POLICY["version"]
+
+def test_monitoring_metrics_empty_and_populated(tmp_path, monkeypatch):
+    from projects.enterprise_risk_assistant import audit_store
+    from projects.enterprise_risk_assistant.app import monitoring_metrics
+    monkeypatch.setattr(audit_store, "DB_PATH", tmp_path / "metrics.sqlite3")
+    audit_store.init_db()
+    empty = monitoring_metrics()
+    assert empty["evaluations"] == 0
+    assert empty["mean_model_signal"] is None
+    payload = {"case_id": "metrics-case", "decision": "MONITOR", "policy_version": "1.0.0", "model_signal": {"value": 0.42}}
+    audit_id = audit_store.save_evaluation(payload)
+    audit_store.create_review(audit_id, "metrics-case")
+    result = monitoring_metrics()
+    assert result["evaluations"] == 1
+    assert result["decision_counts"]["MONITOR"] == 1
+    assert result["mean_model_signal"] == 0.42
+    assert result["review_counts"]["PENDING"] == 1
+
