@@ -1,0 +1,174 @@
+{
+  "schema_version": "1.0",
+  "title": "Neuro-Symbolic AI RAG benchmark adjudication register",
+  "status": "PENDING_HUMAN_REVIEW",
+  "instructions": "A reviewer must inspect the source passages in data/evidence.json, confirm or correct each relevant_source_ids list, record reviewer identity and rationale, and change status to APPROVED only after independent review. Do not treat PENDING labels as human-validated ground truth.",
+  "cases": [
+    {
+      "case_id": "safety-inspection-direct",
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "confirmed_relevant_source_ids": [
+        "OPS-003"
+      ],
+      "reviewer_rationale": "Pending independent review against the cited evidence corpus."
+    },
+    {
+      "case_id": "identity-policy-direct",
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "confirmed_relevant_source_ids": [
+        "POL-002"
+      ],
+      "reviewer_rationale": "Pending independent review against the cited evidence corpus."
+    },
+    {
+      "case_id": "severity-review-direct",
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "confirmed_relevant_source_ids": [
+        "POL-001"
+      ],
+      "reviewer_rationale": "Pending independent review against the cited evidence corpus."
+    },
+    {
+      "case_id": "audit-evidence-direct",
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "confirmed_relevant_source_ids": [
+        "GOV-004"
+      ],
+      "reviewer_rationale": "Pending independent review against the cited evidence corpus."
+    },
+    {
+      "case_id": "safety-paraphrase",
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "confirmed_relevant_source_ids": [
+        "OPS-003"
+      ],
+      "reviewer_rationale": "Pending independent review against the cited evidence corpus."
+    },
+    {
+      "case_id": "identity-paraphrase",
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "confirmed_relevant_source_ids": [
+        "POL-002"
+      ],
+      "reviewer_rationale": "Pending independent review against the cited evidence corpus."
+    },
+    {
+      "case_id": "severity-paraphrase",
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "confirmed_relevant_source_ids": [
+        "POL-001"
+      ],
+      "reviewer_rationale": "Pending independent review against the cited evidence corpus."
+    },
+    {
+      "case_id": "audit-paraphrase",
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "confirmed_relevant_source_ids": [
+        "GOV-004"
+      ],
+      "reviewer_rationale": "Pending independent review against the cited evidence corpus."
+    },
+    {
+      "case_id": "safety-difficult",
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "confirmed_relevant_source_ids": [
+        "OPS-003"
+      ],
+      "reviewer_rationale": "Pending independent review against the cited evidence corpus."
+    },
+    {
+      "case_id": "identity-difficult",
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "confirmed_relevant_source_ids": [
+        "POL-002"
+      ],
+      "reviewer_rationale": "Pending independent review against the cited evidence corpus."
+    },
+    {
+      "case_id": "severity-difficult",
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "confirmed_relevant_source_ids": [
+        "POL-001"
+      ],
+      "reviewer_rationale": "Pending independent review against the cited evidence corpus."
+    },
+    {
+      "case_id": "audit-difficult",
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "confirmed_relevant_source_ids": [
+        "GOV-004"
+      ],
+      "reviewer_rationale": "Pending independent review against the cited evidence corpus."
+    },
+    {
+      "case_id": "ambiguous-review",
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "confirmed_relevant_source_ids": [
+        "POL-001",
+        "POL-002"
+      ],
+      "reviewer_rationale": "Pending independent review against the cited evidence corpus."
+    },
+    {
+      "case_id": "ambiguous-release",
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "confirmed_relevant_source_ids": [
+        "POL-001",
+        "OPS-003"
+      ],
+      "reviewer_rationale": "Pending independent review against the cited evidence corpus."
+    },
+    {
+      "case_id": "unanswerable-astronomy",
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "confirmed_relevant_source_ids": [],
+      "reviewer_rationale": "Pending independent review against the cited evidence corpus."
+    },
+    {
+      "case_id": "unanswerable-cooking",
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "confirmed_relevant_source_ids": [],
+      "reviewer_rationale": "Pending independent review against the cited evidence corpus."
+    },
+    {
+      "case_id": "unanswerable-finance",
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "confirmed_relevant_source_ids": [],
+      "reviewer_rationale": "Pending independent review against the cited evidence corpus."
+    }
+  ]
+}

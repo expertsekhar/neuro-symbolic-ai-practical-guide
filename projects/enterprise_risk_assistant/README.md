@@ -86,3 +86,8 @@ The benchmark now includes direct lookups, paraphrases, harder indirect wording,
 ### RAG error analysis
 
 Each benchmark result now includes a diagnostic label: `RETRIEVAL_MISS` (no expected evidence in top-K), `RANKING_ISSUE` (relevant evidence appears below rank one), `FALSE_POSITIVE_NO_ABSTENTION` (retrieval returned evidence for an unanswerable query), `CORRECT_ABSTENTION`, or `GROUNDED_RETRIEVAL`. The capstone error-analysis panel summarizes these categories and lists failed queries with expected and retrieved source IDs. These labels are deterministic diagnostics for this small benchmark, not a substitute for expert review of retrieval quality.
+
+
+## Human adjudication of the RAG benchmark
+
+The benchmark now has a companion register at `data/rag_benchmark_review.json`. It records each case, its proposed evidence IDs, a reviewer field, review timestamp, rationale and explicit PENDING status. This is an adjudication workflow—not a claim that the labels have already been human-validated. A qualified reviewer should inspect each query against `data/evidence.json`, confirm or correct the expected evidence IDs, document rationale, and approve the case before using the benchmark as validated ground truth. The evaluation response reports pending/approved/rejected counts and labels individual cases with their adjudication status. Until review is completed, all metrics remain exploratory results on proposed synthetic labels.

@@ -206,7 +206,7 @@ def test_rag_evaluation_metrics_and_abstention():
     from projects.enterprise_risk_assistant.app import retrieve_hybrid_evidence
     report = evaluate_retrieval(retrieve_hybrid_evidence, top_k=3)
     metrics = report["metrics"]
-    assert report["benchmark_cases"] == 5
+    assert report["benchmark_cases"] == 17
     assert metrics["recall_at_k"] is not None
     assert metrics["precision_at_k"] is not None
     assert metrics["mean_reciprocal_rank"] is not None
@@ -282,3 +282,20 @@ def test_error_analysis_classifies_retrieval_ranking_and_abstention():
     ]
     assert report["diagnosis_counts"]["RETRIEVAL_MISS"] == 1
     assert report["diagnosis_counts"]["RANKING_ISSUE"] == 1
+
+
+def test_benchmark_review_manifest_is_explicitly_pending():
+    from projects.enterprise_risk_assistant.evaluation import load_benchmark, load_review_manifest
+    benchmark = load_benchmark()
+    manifest = load_review_manifest()
+    assert manifest["status"] == "PENDING_HUMAN_REVIEW"
+    assert {item["case_id"] for item in manifest["cases"]} == {item["case_id"] for item in benchmark}
+    assert all(item["status"] == "PENDING" and item["reviewer"] is None for item in manifest["cases"])
+
+def test_evaluation_reports_adjudication_status():
+    from projects.enterprise_risk_assistant.evaluation import evaluate_retrieval
+    report = evaluate_retrieval(lambda query, limit: [], benchmark=[
+        {"case_id": "pending-case", "query": "test", "query_type": "abstain", "relevant_source_ids": []}
+    ])
+    assert report["adjudication"]["pending_cases"] >= 17
+    assert report["cases"][0]["adjudication_status"] == "PENDING"
