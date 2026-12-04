@@ -263,3 +263,22 @@ def test_benchmark_rejects_duplicate_case_ids():
         assert "duplicate" in str(exc)
         return
     raise AssertionError("Duplicate benchmark IDs should be rejected")
+
+
+def test_error_analysis_classifies_retrieval_ranking_and_abstention():
+    from projects.enterprise_risk_assistant.evaluation import evaluate_retrieval
+    cases = [
+        {"case_id": "miss", "query": "miss", "query_type": "difficult", "relevant_source_ids": ["A"]},
+        {"case_id": "rank", "query": "rank", "query_type": "paraphrase", "relevant_source_ids": ["A"]},
+        {"case_id": "false-positive", "query": "noise", "query_type": "abstain", "relevant_source_ids": []},
+        {"case_id": "abstain", "query": "quiet", "query_type": "abstain", "relevant_source_ids": []},
+    ]
+    def retrieve(query, limit):
+        return {"miss": [{"id": "B"}], "rank": [{"id": "B"}, {"id": "A"}],
+                "noise": [{"id": "C"}], "quiet": []}[query]
+    report = evaluate_retrieval(retrieve, top_k=3, benchmark=cases)
+    assert [case["diagnosis"] for case in report["cases"]] == [
+        "RETRIEVAL_MISS", "RANKING_ISSUE", "FALSE_POSITIVE_NO_ABSTENTION", "CORRECT_ABSTENTION"
+    ]
+    assert report["diagnosis_counts"]["RETRIEVAL_MISS"] == 1
+    assert report["diagnosis_counts"]["RANKING_ISSUE"] == 1

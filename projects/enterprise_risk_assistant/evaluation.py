@@ -63,14 +63,32 @@ def evaluate_retrieval(
         stats["passed"] += int(passed_case)
         stats["abstentions"] += int(not ranked_ids)
         stats["expected_abstentions"] += int(not expected)
+        relevant_rank = next((rank for rank, source_id in enumerate(ranked_ids, 1) if source_id in expected), None)
+        passed_case = bool(hits) if expected else not ranked_ids
+        if expected and not hits:
+            diagnosis = "RETRIEVAL_MISS"
+        elif expected and relevant_rank and relevant_rank > 1:
+            diagnosis = "RANKING_ISSUE"
+        elif not expected and ranked_ids:
+            diagnosis = "FALSE_POSITIVE_NO_ABSTENTION"
+        elif not expected:
+            diagnosis = "CORRECT_ABSTENTION"
+        else:
+            diagnosis = "GROUNDED_RETRIEVAL"
+        stats["passed"] += int(passed_case)
+        stats["abstentions"] += int(not ranked_ids)
+        stats["expected_abstentions"] += int(not expected)
         per_case.append({
-            "case_id": case["case_id"],
+            "case_id": case_id,
+            "query": case["query"],
             "query_type": query_type,
             "retrieved_source_ids": ranked_ids,
             "expected_source_ids": sorted(expected),
             "abstained": not bool(ranked_ids),
             "expected_abstention": not bool(expected),
             "passed": passed_case,
+            "diagnosis": diagnosis,
+            "first_relevant_rank": relevant_rank,
         })
 
     relevant_cases = len(reciprocal_ranks)
@@ -85,6 +103,8 @@ def evaluate_retrieval(
             "abstention_accuracy": round(abstention_correct / len(cases), 4),
         },
         "query_type_summary": {name: {**values, "pass_rate": round(values["passed"] / values["cases"], 4), "abstentions": values["abstentions"], "expected_abstentions": values["expected_abstentions"]} for name, values in sorted(type_stats.items())},\n        "query_type_summary": {name: {**values, "pass_rate": round(values["passed"] / values["cases"], 4)} for name, values in sorted(type_stats.items())},
+        "query_type_summary": {name: {**values, "pass_rate": round(values["passed"] / values["cases"], 4)} for name, values in sorted(type_stats.items())},
+        "diagnosis_counts": {label: sum(1 for case in per_case if case["diagnosis"] == label) for label in ("RETRIEVAL_MISS", "RANKING_ISSUE", "FALSE_POSITIVE_NO_ABSTENTION", "CORRECT_ABSTENTION", "GROUNDED_RETRIEVAL")},
         "cases": per_case,
         "notice": (
             "Small synthetic teaching benchmark only. Metrics describe this fixed dataset; "

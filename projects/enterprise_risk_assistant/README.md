@@ -81,3 +81,8 @@ Use `GET /rag/compare?top_k=3` to run the same benchmark against the lexical/kno
 ### Benchmark query coverage
 
 The benchmark now includes direct lookups, paraphrases, harder indirect wording, ambiguous queries with multiple relevant sources, and unanswerable requests across unrelated topics. Reports group pass rates and abstention counts by query type so weaknesses are visible instead of being hidden in one aggregate score. The corpus and labels remain small, synthetic teaching fixtures; expand and independently review the dataset before drawing conclusions about a real deployment.
+
+
+### RAG error analysis
+
+Each benchmark result now includes a diagnostic label: `RETRIEVAL_MISS` (no expected evidence in top-K), `RANKING_ISSUE` (relevant evidence appears below rank one), `FALSE_POSITIVE_NO_ABSTENTION` (retrieval returned evidence for an unanswerable query), `CORRECT_ABSTENTION`, or `GROUNDED_RETRIEVAL`. The capstone error-analysis panel summarizes these categories and lists failed queries with expected and retrieved source IDs. These labels are deterministic diagnostics for this small benchmark, not a substitute for expert review of retrieval quality.
