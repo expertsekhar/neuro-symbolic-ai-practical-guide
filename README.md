@@ -86,4 +86,4 @@ Das Mandal, Satya Sekhar. _Neuro-Symbolic AI: Bridging Neural Networks and Symbo
 
 ## Repository status
 
-Initial companion scaffold. Chapter guides establish the 25-chapter learning map. Labs and examples are being expanded and validated incrementally.
+The companion currently includes 25 chapter study guides, 10 runnable labs, two notebooks, an enterprise-risk-assistant teaching capstone, architecture documentation and automated tests. The examples are educational baselines rather than production-ready decision systems.
